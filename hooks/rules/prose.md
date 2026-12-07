@@ -10,6 +10,13 @@ Keep a supplied previous belief and what changed it; cut a vague confession
 that supplies neither, without inventing the missing belief.
 Do not invent first-person experience or add slang to make the author seem human.
 
+Start with the substance, not an announcement of what the piece will cover. Drop
+a pivot phrase ("here's the thing") and join the point to what came before. End
+on the last point instead of a recap. Cut an explanation of what this reader
+already knows. A metaphor appears once; after that, use the plain term. Replace
+an example that would fit any product with a specific one, or flag that it is
+missing.
+
 Use paragraphs, headings, and lists where they help this reader. Preserve a
 working structure. Sentence length, passive voice, and contrast are matters of
 context, not automatic defects. Before finishing, compare meaning and read for

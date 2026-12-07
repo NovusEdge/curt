@@ -156,6 +156,21 @@ def check_text(
                 "text": line.strip()[:60],
             })
 
+        # Four or more sentences of five words or fewer in a row: each one
+        # carries the same weight, so none of them lands.
+        short_run = 0
+        for sentence in re.split(r"(?<=[.!?])\s+", line.strip()):
+            short_run = short_run + 1 if 0 < len(sentence.split()) <= 5 else 0
+            if short_run == 4:
+                findings.append({
+                    "file": filename,
+                    "line": i,
+                    "type": "staccato",
+                    "match": "four or more short sentences in a row; join some",
+                    "text": line.strip()[:60],
+                })
+                break
+
     return findings
 
 
