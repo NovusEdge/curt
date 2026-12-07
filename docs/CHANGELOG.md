@@ -2,6 +2,18 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0]
+
+### Added
+
+- Phrase patterns from Tahi Gichigi's "12 red flags of AI writing": pivot phrases ("here's the catch"), performed candor ("the uncomfortable truth"), soft hedges ("something we've observed", "this is where X shines"), throat-clearing openers ("let's break it down", "in this post we'll"), "Moving forward," endings, and corrective antithesis split across two sentences.
+- `lint.py` reports a run of four or more sentences of five words or fewer.
+- The prose directive and the anti-slop structural reference cover the patterns a regex cannot see: repeated metaphors, uniform paragraph lengths, overexplaining and generic examples.
+
+### Changed
+
+- The em-dash pair check matches a multi-word aside, not only a single word between the dashes.
+
 ## [0.7.0]
 
 ### Added
