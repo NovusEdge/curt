@@ -95,6 +95,19 @@
     { "text": "The design is fast and efficient.", "hit": true, "tools": ["hook"], "why": "stacked adjectives joined by and" },
     { "text": "Actually, wait — the lock is fine.", "hit": true, "tools": ["hook"], "why": "thinking out loud instead of answering" },
     { "text": "Here's a summary of the changes I made.", "hit": true, "tools": ["hook"], "why": "unsolicited closing summary" },
-    { "text": "The retry is fast and the cache holds one entry.", "hit": false, "tools": ["hook"], "why": "adjectives on different nouns, not stacked" }
+    { "text": "The retry is fast and the cache holds one entry.", "hit": false, "tools": ["hook"], "why": "adjectives on different nouns, not stacked" },
+
+    { "text": "But here's the thing. Nobody reads the docs.", "hit": true, "tools": ["lint", "hook"], "why": "pivot phrase before the point" },
+    { "text": "Here's the config file the loader reads.", "hit": false, "tools": ["lint", "hook"], "why": "here's the + a real noun is not a pivot" },
+    { "text": "The uncomfortable truth is that nobody reviews.", "hit": true, "tools": ["lint", "hook"], "why": "performed candor" },
+    { "text": "This is where the cache really shines.", "hit": true, "tools": ["lint", "hook"], "why": "promotional pivot" },
+    { "text": "Something we've observed is that teams skip review.", "hit": true, "tools": ["lint", "hook"], "why": "soft hedge before the claim" },
+    { "text": "Let's break it down.", "hit": true, "tools": ["lint", "hook"], "why": "throat-clearing opener" },
+    { "text": "In this post, we'll explore the hidden costs of review.", "hit": true, "tools": ["lint", "hook"], "why": "throat-clearing opener" },
+    { "text": "Moving forward, teams should invest in trust.", "hit": true, "tools": ["lint", "hook"], "why": "gift-wrapped ending" },
+    { "text": "The cursor keeps moving forward, one line at a time.", "hit": false, "tools": ["lint", "hook"], "why": "literal movement, no comma" },
+    { "text": "This isn't because they distrust it. It's because they can't predict it.", "hit": true, "tools": ["lint"], "why": "corrective antithesis across two sentences; the hook matches one sentence at a time" },
+    { "text": "Now, agents act. They send emails. They modify code. They book appointments.", "hit": true, "tools": ["lint"], "why": "staccato run" },
+    { "text": "It failed. We reran it with the lock held, and the second run passed in 40 ms.", "hit": false, "tools": ["lint"], "why": "one short sentence set up by a longer one" }
   ]
 }

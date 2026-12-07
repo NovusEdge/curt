@@ -81,7 +81,15 @@
     "i hope this finds you well",
     "north star",
     "deep dive",
-    "game[- ]changer"
+    "game[- ]changer",
+    "(^|[.!?] )(but )?here'?s the (thing|catch|kicker|twist|rub|bind)\\b",
+    "the (uncomfortable|hard|brutal|honest|inconvenient) truth",
+    "this is where [^.!?]{1,40} (really )?shines",
+    "(^|[.!?] )something (we|i)'?ve (observed|noticed|learned)",
+    "(^|[.!?] )let'?s (explore|unpack|break (it|this|that) down|dig in)\\b",
+    "in this (article|post|guide|piece|essay),? (we|i)('?ll| will)",
+    "(^|[.!?] )moving forward,",
+    "(isn'?t|is not|wasn'?t|was not) because [^.;!?]{2,60}\\. (it'?s|it is|it was) because"
   ],
 
   "_sycophancy_comment": "Flattery, reflexive agreement, apology inflation, and plausible-sounding engagement with nonsense. The regexes catch the surface. The judgment half lives in skills/anti-slop/references/sycophancy.md, where no linter reaches.",
@@ -152,7 +160,8 @@
 
   "_ambiguous_phrases_comment": "Often legitimate: `use tabs, not spaces` is a plain corrective. Reported on the next turn, never blocked, so a real use costs one line and no rewrite.",
   "ambiguous_phrases": [
-    ["[^\\s—]+ — [^\\s—]+ — ", "em-dash pair; a comma or a colon usually reads better"],
+    ["— [^—]{1,60} — ", "em-dash pair; a comma or a colon usually reads better"],
+    ["(^|[.!?] )(this|that|it) (isn'?t|is not|wasn'?t|was not) [^.;!?]{2,60}\\. (it'?s|it is|it was) ", "corrective antithesis across two sentences; check the reader held the first view"],
     [", not \\w+", "corrective list; check it is not the contrast construction"],
     ["\\brather than\\b", "rather than; check it is not the contrast construction"],
     ["\\b(clean|simple|elegant|powerful|fast|efficient|clear|concise|flexible|modern|intuitive|lightweight|straightforward|reliable|tidy|neat|minimal|quick|smart)\\b,?\\s+(and\\s+)?(clean|simple|elegant|powerful|fast|efficient|clear|concise|flexible|modern|intuitive|lightweight|straightforward|reliable|tidy|neat|minimal|quick|smart)\\b", "stacked adjectives; keep the one that carries the meaning"],
