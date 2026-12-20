@@ -108,6 +108,16 @@
     { "text": "The cursor keeps moving forward, one line at a time.", "hit": false, "tools": ["lint", "hook"], "why": "literal movement, no comma" },
     { "text": "This isn't because they distrust it. It's because they can't predict it.", "hit": true, "tools": ["lint"], "why": "corrective antithesis across two sentences; the hook matches one sentence at a time" },
     { "text": "Now, agents act. They send emails. They modify code. They book appointments.", "hit": true, "tools": ["lint"], "why": "staccato run" },
-    { "text": "It failed. We reran it with the lock held, and the second run passed in 40 ms.", "hit": false, "tools": ["lint"], "why": "one short sentence set up by a longer one" }
+    { "text": "It failed. We reran it with the lock held, and the second run passed in 40 ms.", "hit": false, "tools": ["lint"], "why": "one short sentence set up by a longer one" },
+    { "text": "Your edit makes three separate moves, and each one maps to something measurable:", "hit": true, "tools": ["lint"], "why": "counted lead-in plus each-one-verbs clause" },
+    { "text": "The report lists two options, and each of them costs a restart.", "hit": true, "tools": ["lint"], "why": "counted lead-in plus each-of-them-verbs clause" },
+    { "text": "There are three files, and each one is under 1 KB.", "hit": false, "tools": ["lint"], "why": "a copula after each one is a plain fact" },
+    { "text": "There are three files, and each has a header.", "hit": false, "tools": ["lint"], "why": "no each-one clause" },
+    { "text": "During generation, each new token reads the whole cache.", "hit": true, "tools": ["lint"], "why": "fronted framing phrase before the subject" },
+    { "text": "In 2019, the company moved to Berlin.", "hit": false, "tools": ["lint"], "why": "a dated opener is ordinary" },
+    { "text": "During the merge, the lock is held.", "hit": false, "tools": ["lint"], "why": "fronted phrase with an ordinary subject" },
+    { "text": "During generation, each new token reads the whole cache, so memory grows with the length of the text.", "hit": true, "tools": ["lint"], "why": "fronted phrase and vague N of the N" },
+    { "text": "Memory grows linearly with text.", "hit": false, "tools": ["lint"], "why": "names the relation" },
+    { "text": "Each new token reads the whole cache, so memory grows with the number of tokens.", "hit": true, "tools": ["lint"], "why": "vague N of the N" }
   ]
 }

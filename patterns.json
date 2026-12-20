@@ -10,7 +10,8 @@
     "sycophancy": { "kind": "sycophancy", "tools": ["lint", "hook"] },
     "sycophancy_tone": { "kind": "sycophancy", "tools": ["hook"] },
     "verbosity": { "kind": "verbosity", "tools": ["hook"] },
-    "ambiguous_phrases": { "kind": "ambiguous", "tools": ["hook"], "soft": true }
+    "ambiguous_phrases": { "kind": "ambiguous", "tools": ["hook"], "soft": true },
+    "construction_tells": { "kind": "phrase", "tools": ["lint"] }
   },
 
   "banned_words": [
@@ -167,6 +168,13 @@
     ["\\b(clean|simple|elegant|powerful|fast|efficient|clear|concise|flexible|modern|intuitive|lightweight|straightforward|reliable|tidy|neat|minimal|quick|smart)\\b,?\\s+(and\\s+)?(clean|simple|elegant|powerful|fast|efficient|clear|concise|flexible|modern|intuitive|lightweight|straightforward|reliable|tidy|neat|minimal|quick|smart)\\b", "stacked adjectives; keep the one that carries the meaning"],
     ["(^|[.!?] )when it comes to ", "when it comes to; for or about is plainer"],
     ["(^|[.!?] )at its core[,;: ]", "at its core; say the thing"]
+  ],
+
+  "_construction_tells_comment": "Owner rewrites of Claude prose, each narrowed to the shape that was rewritten. Lint only and absent from hook_confidence, so a false positive costs a line in a report and never a blocked turn. The counting lead-in skips is/has/was/does, so `three files, and each one is under 1 KB` passes. The fronted phrase is limited to During plus an each/every/all subject; In 2019, the company and During the merge, the lock pass.",
+  "construction_tells": [
+    ["\\b(two|three|four|five|six|seven|eight|nine|ten|\\d+) (\\w+ )?\\w+, and (each|every) (one|of them) (?!(is|has|was|does)\\b)\\w+s\\b", "counted list lead-in with a \"each one verbs\" clause; say the plain count and noun"],
+    ["(^|[.!?] )during (the |a |an )?[a-z-]+( [a-z-]+)?, (each|every|all) ", "fronted framing phrase before the subject; start with the subject"],
+    ["\\b(grows|scales|increases|rises) with (the )?(length|size|number|count|amount) of (the |a |an )?\\w+", "vague \"N of the N\"; name the relation (linearly, quadratically)"]
   ],
 
   "_tone_comment": "Hook only. These fire on committed markdown too often to gate a commit: a README writes `Run make install!` and `Of course, the cache can be disabled`. In a chat reply they are the enthusiasm register.",
