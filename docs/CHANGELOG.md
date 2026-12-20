@@ -2,6 +2,12 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.1]
+
+### Added
+
+- Lint-only `construction_tells` set from two owner rewrites: a counted list lead-in followed by ", and each one <verb>s", a fronted "During <np>, each/every/all" frame, and "grows/scales with the length/size/number of the <N>" where a precise rate belongs.
+
 ## [0.8.0]
 
 ### Added

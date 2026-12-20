@@ -1,5 +1,5 @@
 name: curt
-version: 0.8.0
+version: 0.8.1
 description: Writing rules, prose lint and tool discipline for Hermes Agent
 author: NovusEdge
 provides_hooks:
