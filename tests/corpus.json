@@ -118,6 +118,10 @@
     { "text": "During the merge, the lock is held.", "hit": false, "tools": ["lint"], "why": "fronted phrase with an ordinary subject" },
     { "text": "During generation, each new token reads the whole cache, so memory grows with the length of the text.", "hit": true, "tools": ["lint"], "why": "fronted phrase and vague N of the N" },
     { "text": "Memory grows linearly with text.", "hit": false, "tools": ["lint"], "why": "names the relation" },
-    { "text": "Each new token reads the whole cache, so memory grows with the number of tokens.", "hit": true, "tools": ["lint"], "why": "vague N of the N" }
+    { "text": "Each new token reads the whole cache, so memory grows with the number of tokens.", "hit": true, "tools": ["lint"], "why": "vague N of the N" },
+    { "text": "Item 159's closing \"So that's where I am.\" is the same move, and you marked that one \"grates\".", "hit": true, "tools": ["lint"], "why": "coordinate clause pointing back with that one" },
+    { "text": "\"So that's where I am.\" is the same move which you marked as 'grates'", "hit": false, "tools": ["lint"], "why": "owner rewrite: relative clause" },
+    { "text": "The build failed twice, and we fixed that one by pinning the version.", "hit": true, "tools": ["lint"], "why": "coordinate clause pointing back with that one" },
+    { "text": "We tried two locks, and the second one held.", "hit": false, "tools": ["lint"], "why": "new subject, no pointer back" }
   ]
 }

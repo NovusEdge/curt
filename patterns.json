@@ -174,7 +174,8 @@
   "construction_tells": [
     ["\\b(two|three|four|five|six|seven|eight|nine|ten|\\d+) (\\w+ )?\\w+, and (each|every) (one|of them) (?!(is|has|was|does)\\b)\\w+s\\b", "counted list lead-in with a \"each one verbs\" clause; say the plain count and noun"],
     ["(^|[.!?] )during (the |a |an )?[a-z-]+( [a-z-]+)?, (each|every|all) ", "fronted framing phrase before the subject; start with the subject"],
-    ["\\b(grows|scales|increases|rises) with (the )?(length|size|number|count|amount) of (the |a |an )?\\w+", "vague \"N of the N\"; name the relation (linearly, quadratically)"]
+    ["\\b(grows|scales|increases|rises) with (the )?(length|size|number|count|amount) of (the |a |an )?\\w+", "vague \"N of the N\"; name the relation (linearly, quadratically)"],
+    ["\\b, and (you|i|we|they|he|she) (\\w+ )?\\w+ed (that one|those ones|that item|those items)\\b", "\", and you <verb>ed that one\" pointing back at the noun; fold it into a relative clause (\"which you marked\")"]
   ],
 
   "_tone_comment": "Hook only. These fire on committed markdown too often to gate a commit: a README writes `Run make install!` and `Of course, the cache can be disabled`. In a chat reply they are the enthusiasm register.",
