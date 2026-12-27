@@ -134,7 +134,7 @@ const TRIADS = Object.values(P.triad_words || {}).map(words => {
   // The lookbehind keeps the tail of a list of four or more from reading as a
   // triad, including when that tail starts after an article.
   return new RegExp(
-    `(?<![\\w-])(?<!, ((a|an|the) )?)${item}, ${item},? and ((a|an|the) )?${item}`,
+    `(?<![\\w-])(?<!, ((a|an|the) )?)${item}, ((a|an|the) )?${item},? and ((a|an|the) )?${item}`,
     'i'
   );
 });

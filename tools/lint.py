@@ -120,8 +120,12 @@ def check_text(
                     })
 
         # Structural tells
+        # A next line that starts in lower case continues a hard-wrapped
+        # sentence, so a pattern anchored on the end must not match here.
+        runs_on = i < len(lines) and lines[i].lstrip()[:1].islower()
+        sentence_so_far = line.strip() + (" …" if runs_on else "")
         for pattern, desc in STRUCTURAL:
-            match = re.search(pattern, line.strip(), re.IGNORECASE)
+            match = re.search(pattern, sentence_so_far, re.IGNORECASE)
             if match:
                 findings.append({
                     "file": filename,

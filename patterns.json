@@ -168,7 +168,7 @@
     ["\\b(clean|simple|elegant|powerful|fast|efficient|clear|concise|flexible|modern|intuitive|lightweight|straightforward|reliable|tidy|neat|minimal|quick|smart)\\b,?\\s+(and\\s+)?(clean|simple|elegant|powerful|fast|efficient|clear|concise|flexible|modern|intuitive|lightweight|straightforward|reliable|tidy|neat|minimal|quick|smart)\\b", "stacked adjectives; keep the one that carries the meaning"],
     ["(^|[.!?] )when it comes to ", "when it comes to; for or about is plainer"],
     ["(^|[.!?] )at its core[,;: ]", "at its core; say the thing"],
-    ["(?<!\\bone [\\w-]+, )\\bone [\\w-]+, one [\\w-]+,( and)? one [\\w-]+(?![\\w-])(?!,? (and )?one )", "group of three; keep it only if exactly three things exist"]
+    ["(?<!\\bone [\\w-]+, )\\bone [\\w-]+, one [\\w-]+(,? and|,) one [\\w-]+(?![\\w-])(?!,? (and )?one )", "group of three; keep it only if exactly three things exist"]
   ],
 
   "_triad_comment": "Read by the hook under ambiguous_phrases. Flags `A, B and C` only when all three words come from one list, because a list of three real things has the same punctuation. Widening to any two of three flagged `accuracy, cost and speed`; any three lowercase words matched 1% of chat sentences, nearly all real lists. Entries are regexes.",
