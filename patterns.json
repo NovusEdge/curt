@@ -295,6 +295,8 @@
     ["^(two|three|four|\\d+) (things|reasons|points|takeaways|options|ways)\\b", "counting what follows"],
     ["there are (two|three|four|\\d+) (things|reasons|points|takeaways|ways)\\b", "counting what follows"],
     ["^(here'?s|here are) (the |a )?(two|three|four|\\d+)\\b", "counting what follows"],
+    [", with (a|an|one|two|three|four|five|\\d+) ([\\w-]+ )?(caveats?|cautions?|catch|twists?|reasons?|exceptions?|wrinkles?|problems?|differences?|snags?)(?=[.!](\\s|$)|\\s*$)", "tail announces a point; state the point"],
+    [", (and|but) (there('s| is| are)|(it|that|this) (gives|has|adds)( (the|a|an) [\\w-]+| us| you)?) (a|an|one|two|three|four|five|\\d+) ([\\w-]+ )?(caveats?|cautions?|catch|twists?|reasons?|exceptions?|wrinkles?|problems?|differences?|snags?|layers|things|parts)(?=[.!](\\s|$)|\\s*$)", "tail announces a point; state the point"],
     ["^(to be clear|quick framing|a quick note|let me be clear|for context)\\b", "meta-commentary"],
     ["^i don'?t want this (to be )?read as\\b", "meta-commentary"],
     ["^that said,", "transition scaffolding"],
