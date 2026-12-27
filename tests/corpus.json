@@ -122,6 +122,20 @@
     { "text": "Item 159's closing \"So that's where I am.\" is the same move, and you marked that one \"grates\".", "hit": true, "tools": ["lint"], "why": "coordinate clause pointing back with that one" },
     { "text": "\"So that's where I am.\" is the same move which you marked as 'grates'", "hit": false, "tools": ["lint"], "why": "owner rewrite: relative clause" },
     { "text": "The build failed twice, and we fixed that one by pinning the version.", "hit": true, "tools": ["lint"], "why": "coordinate clause pointing back with that one" },
-    { "text": "We tried two locks, and the second one held.", "hit": false, "tools": ["lint"], "why": "new subject, no pointer back" }
+    { "text": "We tried two locks, and the second one held.", "hit": false, "tools": ["lint"], "why": "new subject, no pointer back" },
+
+    { "text": "A small fine-tune can work the same way, as long as it's sized to one post: one model, one question, one page that lets the reader try it.", "hit": true, "tools": ["hook"], "why": "real chat: rhythmic triad, repeated 'one X' frame" },
+    { "text": "Decisions, costs and risks are at the bottom or inside other sections.", "hit": true, "tools": ["hook"], "why": "real chat: rhythmic triad of abstract nouns" },
+    { "text": "And fun side projects stop being rest once they have lanes, handoffs and a backlog.", "hit": true, "tools": ["hook"], "why": "real chat: rhythmic triad, article on the third item" },
+    { "text": "The summary is clear, concise, and compelling.", "hit": true, "tools": ["hook"], "why": "constructed: three stacked adjectives with a serial comma" },
+    { "text": "The new layout brings clarity, focus and momentum.", "hit": true, "tools": ["hook"], "why": "constructed: three abstract nouns" },
+    { "text": "The Verda box script exists in humanizer, roblox-gen and step-checker.", "hit": false, "tools": ["hook"], "why": "real chat: three projects that exist" },
+    { "text": "Spend was 236, 564 and 967 USD for the three plans.", "hit": false, "tools": ["hook"], "why": "real chat: three figures" },
+    { "text": "Agents make variants, you pick, and the reason you give gets written down.", "hit": false, "tools": ["hook"], "why": "real chat: three steps of one procedure" },
+    { "text": "Fonts must never be Geist, Source Serif or Inter.", "hit": false, "tools": ["hook"], "why": "real chat: three named fonts" },
+    { "text": "Name, look, voice, motion.", "hit": false, "tools": ["hook"], "why": "real chat: a list of four" },
+    { "text": "The review covers quality, cost, risk and scope.", "hit": false, "tools": ["hook"], "why": "constructed: the last three of four listed words are not a triad" },
+    { "text": "The demo plan compares both models on accuracy, cost and speed.", "hit": false, "tools": ["hook"], "why": "real chat: three measured metrics" },
+    { "text": "I started three searches: one for UI screenshots, one for product behaviour, and one for complaints.", "hit": false, "tools": ["hook"], "why": "real chat: three searches that exist" }
   ]
 }

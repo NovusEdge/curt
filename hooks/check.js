@@ -129,6 +129,15 @@ function sentences(prose) {
     .filter(Boolean);
 }
 
+const TRIADS = Object.values(P.triad_words || {}).map(words => {
+  const item = `(?:${words.join('|')})(?![\\w-])`;
+  // (?<!, ) keeps the tail of a list of four or more from reading as a triad.
+  return new RegExp(
+    `(?<![\\w-])(?<!, )${item}, ${item},? and ((a|an|the) )?${item}`,
+    'i'
+  );
+});
+
 function check(assistantText, userText) {
   const prose = prosify(assistantText);
   // A word the user just used is theirs. Echoing it back is not slop.
@@ -161,6 +170,9 @@ function check(assistantText, userText) {
         const m = sentence.match(new RegExp(pattern, 'i'));
         if (m) add(spec.kind, desc || m[0].trim(), sentence, spec.soft);
       }
+    }
+    if (sets.includes('ambiguous_phrases') && TRIADS.some(t => t.test(sentence))) {
+      add('ambiguous', 'group of three; keep it only if exactly three things exist', sentence, true);
     }
     if (sets.includes('structural')) {
       for (const [pattern, desc] of P.structural || []) {
