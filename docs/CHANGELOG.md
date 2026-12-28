@@ -2,6 +2,18 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.2]
+
+### Added
+
+- A soft hook note on a group of three used for rhythm: "A, B and C" where all three words are listed adjectives or abstract nouns, and "one X, one Y, one Z".
+- The linter and the hook flag a tail that only announces a point, such as ", with one caveat" or ", and there's a structural reason".
+- Lint-only `construction_tells` pattern for ", and you <verb>ed that one" pointing back at a noun.
+
+### Fixed
+
+- `lint.py` no longer treats the end of a hard-wrapped line as the end of a sentence in the structural patterns.
+
 ## [0.8.1]
 
 ### Added
