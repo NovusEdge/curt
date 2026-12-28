@@ -59,6 +59,13 @@ assert.ok(hit("Give me the go-ahead and the migration runs tonight."), 'staged t
 assert.ok(!hit('Would you like me to add metrics?'), 'offer as a question blocked');
 assert.ok(!hit('I can add metrics if you want.'), 'offer as a capability blocked');
 
+// The stacked-adjectives note and the triad note share these words.
+assert.strictEqual(
+  check('The summary is clear, concise, and compelling.').length,
+  1,
+  'one triad reported twice'
+);
+
 // Reflexive agreement. Needs both sides of the turn, so the hook alone runs it.
 {
   const cap = (a, u) => check(a, u).some(v => /cited nothing/.test(v.match));

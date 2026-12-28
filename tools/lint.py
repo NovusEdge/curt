@@ -120,9 +120,15 @@ def check_text(
                     })
 
         # Structural tells
-        # A next line that starts in lower case continues a hard-wrapped
-        # sentence, so a pattern anchored on the end must not match here.
-        runs_on = i < len(lines) and lines[i].lstrip()[:1].islower()
+        # A hard-wrapped sentence continues on any next line that does not open
+        # a markdown block, so a pattern anchored on the end must not match
+        # here. A heading always ends with its line.
+        next_line = lines[i].lstrip() if i < len(lines) else ""
+        runs_on = (
+            bool(next_line)
+            and not line.lstrip().startswith("#")
+            and not re.match(r"[#>|*+-]|\d+\. |```", next_line)
+        )
         sentence_so_far = line.strip() + (" …" if runs_on else "")
         for pattern, desc in STRUCTURAL:
             match = re.search(pattern, sentence_so_far, re.IGNORECASE)
