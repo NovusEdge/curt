@@ -122,6 +122,35 @@
     { "text": "Item 159's closing \"So that's where I am.\" is the same move, and you marked that one \"grates\".", "hit": true, "tools": ["lint"], "why": "coordinate clause pointing back with that one" },
     { "text": "\"So that's where I am.\" is the same move which you marked as 'grates'", "hit": false, "tools": ["lint"], "why": "owner rewrite: relative clause" },
     { "text": "The build failed twice, and we fixed that one by pinning the version.", "hit": true, "tools": ["lint"], "why": "coordinate clause pointing back with that one" },
-    { "text": "We tried two locks, and the second one held.", "hit": false, "tools": ["lint"], "why": "new subject, no pointer back" }
+    { "text": "We tried two locks, and the second one held.", "hit": false, "tools": ["lint"], "why": "new subject, no pointer back" },
+
+    { "text": "A small fine-tune can work the same way, as long as it's sized to one post: one model, one question, one page that lets the reader try it.", "hit": true, "tools": ["hook"], "why": "real chat: rhythmic triad, repeated 'one X' frame" },
+    { "text": "Decisions, costs and risks are at the bottom or inside other sections.", "hit": true, "tools": ["hook"], "why": "real chat: rhythmic triad of abstract nouns" },
+    { "text": "And fun side projects stop being rest once they have lanes, handoffs and a backlog.", "hit": true, "tools": ["hook"], "why": "real chat: rhythmic triad, article on the third item" },
+    { "text": "The summary is readable, predictable, and transparent.", "hit": true, "tools": ["hook"], "why": "constructed: three adjectives the stacked-adjective note does not list" },
+    { "text": "The work needs trust, a process, discipline and rigor.", "hit": false, "tools": ["hook"], "why": "constructed: four items, one with an article" },
+    { "text": "Use one model, one question, one page and one answer.", "hit": false, "tools": ["hook"], "why": "constructed: four 'one X' items" },
+    { "text": "The build has one job, with one exception\nfor tagged commits.", "hit": false, "tools": ["lint", "hook"], "why": "constructed: a hard-wrapped line is not the end of the sentence" },
+    { "text": "I started one shell, one monitor and one agent myself.", "hit": false, "tools": ["hook"], "why": "real chat: three things that were started, no serial comma" },
+    { "text": "The pump is compact, and it has three parts.", "hit": false, "tools": ["lint", "hook"], "why": "constructed: a count of physical parts" },
+    { "text": "The new layout brings clarity, focus and momentum.", "hit": true, "tools": ["hook"], "why": "constructed: three abstract nouns" },
+    { "text": "The Verda box script exists in humanizer, roblox-gen and step-checker.", "hit": false, "tools": ["hook"], "why": "real chat: three projects that exist" },
+    { "text": "Spend was 236, 564 and 967 USD for the three plans.", "hit": false, "tools": ["hook"], "why": "real chat: three figures" },
+    { "text": "Agents make variants, you pick, and the reason you give gets written down.", "hit": false, "tools": ["hook"], "why": "real chat: three steps of one procedure" },
+    { "text": "Fonts must never be Geist, Source Serif or Inter.", "hit": false, "tools": ["hook"], "why": "real chat: three named fonts" },
+    { "text": "Name, look, voice, motion.", "hit": false, "tools": ["hook"], "why": "real chat: a list of four" },
+    { "text": "The review covers quality, cost, risk and scope.", "hit": false, "tools": ["hook"], "why": "constructed: the last three of four listed words are not a triad" },
+    { "text": "The demo plan compares both models on accuracy, cost and speed.", "hit": false, "tools": ["hook"], "why": "real chat: three measured metrics" },
+    { "text": "I started three searches: one for UI screenshots, one for product behaviour, and one for complaints.", "hit": false, "tools": ["hook"], "why": "real chat: three searches that exist" },
+
+    { "text": "5. Classes differ too, with one caution", "hit": true, "tools": ["lint", "hook"], "why": "real chat: heading whose tail only announces" },
+    { "text": "I agree identity matters most, and there's a structural reason.", "hit": true, "tools": ["lint", "hook"], "why": "real chat: announcing tail, and there's" },
+    { "text": "That split works, and it gives the kit two layers.", "hit": true, "tools": ["lint", "hook"], "why": "real chat: announcing tail, it gives" },
+    { "text": "The badges look right, but there are two problems.", "hit": true, "tools": ["lint", "hook"], "why": "real chat: announcing tail, but there are" },
+    { "text": "The second box ran everything in 1 h 14 min, with the GPU as the limit.", "hit": false, "tools": ["lint", "hook"], "why": "real chat: the tail states the limit" },
+    { "text": "It is older than this run and was not touched.", "hit": false, "tools": ["lint", "hook"], "why": "real chat: the tail states a fact" },
+    { "text": "That changes the question, and it makes the survey I just started less useful.", "hit": false, "tools": ["lint", "hook"], "why": "real chat: the tail states the effect" },
+    { "text": "The build has one job, with one exception for tagged commits.", "hit": false, "tools": ["lint", "hook"], "why": "constructed: the sentence goes on to name the exception" },
+    { "text": "The runtime image is small, with three layers.", "hit": false, "tools": ["lint", "hook"], "why": "constructed: layers that exist, joined by with" }
   ]
 }

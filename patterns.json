@@ -167,8 +167,29 @@
     ["\\brather than\\b", "rather than; check it is not the contrast construction"],
     ["\\b(clean|simple|elegant|powerful|fast|efficient|clear|concise|flexible|modern|intuitive|lightweight|straightforward|reliable|tidy|neat|minimal|quick|smart)\\b,?\\s+(and\\s+)?(clean|simple|elegant|powerful|fast|efficient|clear|concise|flexible|modern|intuitive|lightweight|straightforward|reliable|tidy|neat|minimal|quick|smart)\\b", "stacked adjectives; keep the one that carries the meaning"],
     ["(^|[.!?] )when it comes to ", "when it comes to; for or about is plainer"],
-    ["(^|[.!?] )at its core[,;: ]", "at its core; say the thing"]
+    ["(^|[.!?] )at its core[,;: ]", "at its core; say the thing"],
+    ["(?<!\\bone [\\w-]+, )\\bone [\\w-]+, one [\\w-]+,( and)? one [\\w-]+(?![\\w-])(?!,? (and )?one )", "group of three; keep it only if exactly three things exist"]
   ],
+
+  "_triad_comment": "Read by the hook under ambiguous_phrases. Flags `A, B and C` only when all three words come from one list, because a list of three real things has the same punctuation. Widening to any two of three flagged `accuracy, cost and speed`; any three lowercase words matched 1% of chat sentences, nearly all real lists. Entries are regexes.",
+  "triad_words": {
+    "adjectives": [
+      "clear", "concise", "compelling", "simple", "clean", "elegant", "powerful", "fast",
+      "efficient", "flexible", "modern", "intuitive", "lightweight", "straightforward",
+      "reliable", "tidy", "neat", "minimal", "quick", "smart", "robust", "scalable",
+      "maintainable", "secure", "consistent", "focused", "actionable", "practical",
+      "useful", "honest", "direct", "specific", "concrete", "precise", "sharp", "crisp",
+      "plain", "short", "readable", "predictable", "transparent"
+    ],
+    "abstract_nouns": [
+      "decisions?", "costs?", "risks?", "trade-?offs?", "benefits?", "insights?", "outcomes?",
+      "goals?", "constraints?", "assumptions?", "concerns?", "priorit(y|ies)", "challenges?",
+      "opportunit(y|ies)", "lanes?", "handoffs?", "backlogs?", "ceremony", "overhead",
+      "process(es)?", "friction", "momentum", "trust", "taste", "judgment", "craft",
+      "context", "intent", "scope", "focus", "rigor", "discipline", "nuance", "depth",
+      "speed", "quality", "clarity", "simplicity"
+    ]
+  },
 
   "_construction_tells_comment": "Owner rewrites of Claude prose, each narrowed to the shape that was rewritten. Lint only and absent from hook_confidence, so a false positive costs a line in a report and never a blocked turn. The counting lead-in skips is/has/was/does, so `three files, and each one is under 1 KB` passes. The fronted phrase is limited to During plus an each/every/all subject; In 2019, the company and During the merge, the lock pass.",
   "construction_tells": [
@@ -274,6 +295,9 @@
     ["^(two|three|four|\\d+) (things|reasons|points|takeaways|options|ways)\\b", "counting what follows"],
     ["there are (two|three|four|\\d+) (things|reasons|points|takeaways|ways)\\b", "counting what follows"],
     ["^(here'?s|here are) (the |a )?(two|three|four|\\d+)\\b", "counting what follows"],
+    [", with (a|an|one|two|three|four|five|\\d+) ([\\w-]+ )?(caveats?|cautions?|catch|twists?|reasons?|exceptions?|wrinkles?|problems?|differences?|snags?)(?=[.!](\\s|$)|\\s*$)", "tail announces a point; state the point"],
+    [", (and|but) (there('s| is| are)|(it|that|this) (gives|has|adds)( (the|a|an) [\\w-]+| us| you)?) (a|an|one|two|three|four|five|\\d+) ([\\w-]+ )?(caveats?|cautions?|catch|twists?|reasons?|exceptions?|wrinkles?|problems?|differences?|snags?)(?=[.!](\\s|$)|\\s*$)", "tail announces a point; state the point"],
+    [", and (it|that|this) gives( (the|a|an) [\\w-]+| us| you)? (two|three|four|five|\\d+) (layers|things|parts)(?=[.!](\\s|$)|\\s*$)", "tail announces a point; state the point"],
     ["^(to be clear|quick framing|a quick note|let me be clear|for context)\\b", "meta-commentary"],
     ["^i don'?t want this (to be )?read as\\b", "meta-commentary"],
     ["^that said,", "transition scaffolding"],
