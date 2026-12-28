@@ -131,7 +131,7 @@
     { "text": "The work needs trust, a process, discipline and rigor.", "hit": false, "tools": ["hook"], "why": "constructed: four items, one with an article" },
     { "text": "Use one model, one question, one page and one answer.", "hit": false, "tools": ["hook"], "why": "constructed: four 'one X' items" },
     { "text": "The build has one job, with one exception\nfor tagged commits.", "hit": false, "tools": ["lint", "hook"], "why": "constructed: a hard-wrapped line is not the end of the sentence" },
-    { "text": "Ship one model, one question and one page.", "hit": true, "tools": ["hook"], "why": "constructed: the 'one X' frame without a serial comma" },
+    { "text": "I started one shell, one monitor and one agent myself.", "hit": false, "tools": ["hook"], "why": "real chat: three things that were started, no serial comma" },
     { "text": "The pump is compact, and it has three parts.", "hit": false, "tools": ["lint", "hook"], "why": "constructed: a count of physical parts" },
     { "text": "The new layout brings clarity, focus and momentum.", "hit": true, "tools": ["hook"], "why": "constructed: three abstract nouns" },
     { "text": "The Verda box script exists in humanizer, roblox-gen and step-checker.", "hit": false, "tools": ["hook"], "why": "real chat: three projects that exist" },
