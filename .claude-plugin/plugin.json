@@ -1,7 +1,7 @@
 {
   "name": "curt",
   "displayName": "Curt",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "description": "Editorial guidance that preserves meaning and author voice, with contextual prose lint suggestions.",
   "author": {
     "name": "NovusEdge"
