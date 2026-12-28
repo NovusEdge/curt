@@ -145,7 +145,12 @@
 
     { "text": "5. Classes differ too, with one caution", "hit": true, "tools": ["lint", "hook"], "why": "real chat: heading whose tail only announces" },
     { "text": "I agree identity matters most, and there's a structural reason.", "hit": true, "tools": ["lint", "hook"], "why": "real chat: announcing tail, and there's" },
-    { "text": "That split works, and it gives the kit two layers.", "hit": true, "tools": ["lint", "hook"], "why": "real chat: announcing tail, it gives" },
+    { "text": "That split works, and it gives the kit two layers.", "hit": true, "tools": ["hook"], "why": "real chat: announcing tail, it gives; a soft note because layers can be real" },
+    { "text": "The build has one job, with one exception\nJenkins still runs it.", "hit": false, "tools": ["lint", "hook"], "why": "constructed: a wrapped line whose continuation starts with a capital" },
+    { "text": "## Classes differ, with one caution\nThe parser is strict.", "hit": true, "tools": ["lint", "hook"], "why": "constructed: a heading with no blank line under it" },
+    { "text": "**Classes differ, with one caveat.**", "hit": true, "tools": ["lint", "hook"], "why": "constructed: the tail inside bold" },
+    { "text": "In practice, clarity, focus and momentum matter.", "hit": true, "tools": ["hook"], "why": "constructed: a triad after an introductory comma" },
+    { "text": "They now have lanes, a backlog and handoffs.", "hit": true, "tools": ["hook"], "why": "constructed: an article on the second item" },
     { "text": "The badges look right, but there are two problems.", "hit": true, "tools": ["lint", "hook"], "why": "real chat: announcing tail, but there are" },
     { "text": "The second box ran everything in 1 h 14 min, with the GPU as the limit.", "hit": false, "tools": ["lint", "hook"], "why": "real chat: the tail states the limit" },
     { "text": "It is older than this run and was not touched.", "hit": false, "tools": ["lint", "hook"], "why": "real chat: the tail states a fact" },

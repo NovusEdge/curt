@@ -168,7 +168,8 @@
     ["\\b(clean|simple|elegant|powerful|fast|efficient|clear|concise|flexible|modern|intuitive|lightweight|straightforward|reliable|tidy|neat|minimal|quick|smart)\\b,?\\s+(and\\s+)?(clean|simple|elegant|powerful|fast|efficient|clear|concise|flexible|modern|intuitive|lightweight|straightforward|reliable|tidy|neat|minimal|quick|smart)\\b", "stacked adjectives; keep the one that carries the meaning"],
     ["(^|[.!?] )when it comes to ", "when it comes to; for or about is plainer"],
     ["(^|[.!?] )at its core[,;: ]", "at its core; say the thing"],
-    ["(?<!\\bone [\\w-]+, )\\bone [\\w-]+, one [\\w-]+,( and)? one [\\w-]+(?![\\w-])(?!,? (and )?one )", "group of three; keep it only if exactly three things exist"]
+    ["(?<!\\bone [\\w-]+, )\\bone [\\w-]+, one [\\w-]+,( and)? one [\\w-]+(?![\\w-])(?!,? (and )?one )", "group of three; keep it only if exactly three things exist"],
+    [", and (it|that|this) gives( (the|a|an) [\\w-]+| us| you)? (two|three|four|five|\\d+) (layers|things|parts)(?=\\*{0,2}([.!]\\*{0,2}(\\s|$)|\\s*$))", "tail announces a point; state the point"]
   ],
 
   "_triad_comment": "Read by the hook under ambiguous_phrases. Flags `A, B and C` only when all three words come from one list, because a list of three real things has the same punctuation. Widening to any two of three flagged `accuracy, cost and speed`; any three lowercase words matched 1% of chat sentences, nearly all real lists. Entries are regexes.",
@@ -295,9 +296,8 @@
     ["^(two|three|four|\\d+) (things|reasons|points|takeaways|options|ways)\\b", "counting what follows"],
     ["there are (two|three|four|\\d+) (things|reasons|points|takeaways|ways)\\b", "counting what follows"],
     ["^(here'?s|here are) (the |a )?(two|three|four|\\d+)\\b", "counting what follows"],
-    [", with (a|an|one|two|three|four|five|\\d+) ([\\w-]+ )?(caveats?|cautions?|catch|twists?|reasons?|exceptions?|wrinkles?|problems?|differences?|snags?)(?=[.!](\\s|$)|\\s*$)", "tail announces a point; state the point"],
-    [", (and|but) (there('s| is| are)|(it|that|this) (gives|has|adds)( (the|a|an) [\\w-]+| us| you)?) (a|an|one|two|three|four|five|\\d+) ([\\w-]+ )?(caveats?|cautions?|catch|twists?|reasons?|exceptions?|wrinkles?|problems?|differences?|snags?)(?=[.!](\\s|$)|\\s*$)", "tail announces a point; state the point"],
-    [", and (it|that|this) gives( (the|a|an) [\\w-]+| us| you)? (two|three|four|five|\\d+) (layers|things|parts)(?=[.!](\\s|$)|\\s*$)", "tail announces a point; state the point"],
+    [", with (a|an|one|two|three|four|five|\\d+) ([\\w-]+ )?(caveats?|cautions?|catch|twists?|reasons?|exceptions?|wrinkles?|problems?|differences?|snags?)(?=\\*{0,2}([.!]\\*{0,2}(\\s|$)|\\s*$))", "tail announces a point; state the point"],
+    [", (and|but) (there('s| is| are)|(it|that|this) (gives|has|adds)( (the|a|an) [\\w-]+| us| you)?) (a|an|one|two|three|four|five|\\d+) ([\\w-]+ )?(caveats?|cautions?|catch|twists?|reasons?|exceptions?|wrinkles?|problems?|differences?|snags?)(?=\\*{0,2}([.!]\\*{0,2}(\\s|$)|\\s*$))", "tail announces a point; state the point"],
     ["^(to be clear|quick framing|a quick note|let me be clear|for context)\\b", "meta-commentary"],
     ["^i don'?t want this (to be )?read as\\b", "meta-commentary"],
     ["^that said,", "transition scaffolding"],

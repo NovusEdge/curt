@@ -124,17 +124,19 @@ function prosify(text) {
 
 function sentences(prose) {
   return prose
-    .split(/\n{2,}|(?<=[.!?])\s+(?=[A-Z"'—])|\n(?=[-*|#])/)
+    // The lookbehind ends a heading at its own line break, blank line or not.
+    .split(/\n{2,}|(?<=[.!?])\s+(?=[A-Z"'—])|\n(?=[-*|#])|(?<=(?:^|\n)#{1,6} [^\n]*)\n/)
     .map(s => s.replace(/\s+/g, ' ').trim())
     .filter(Boolean);
 }
 
 const TRIADS = Object.values(P.triad_words || {}).map(words => {
   const item = `(?:${words.join('|')})(?![\\w-])`;
-  // The lookbehind keeps the tail of a list of four or more from reading as a
-  // triad, including when that tail starts after an article.
+  // The second lookbehind keeps the tail of a list of four or more from reading
+  // as a triad. It asks for a listed word before the comma, so an introductory
+  // phrase ("In practice, ...") does not hide a triad.
   return new RegExp(
-    `(?<![\\w-])(?<!, ((a|an|the) )?)${item}, ((a|an|the) )?${item},? and ((a|an|the) )?${item}`,
+    `(?<![\\w-])(?<!\\b(?:${words.join('|')}), ((a|an|the) )?)${item}, ((a|an|the) )?${item},? and ((a|an|the) )?${item}`,
     'i'
   );
 });
@@ -164,15 +166,19 @@ function check(assistantText, userText) {
         if (stem.test(sentence)) add('word', word, sentence);
       }
     }
+    const isTriad =
+      sets.includes('ambiguous_phrases') && TRIADS.some(t => t.test(sentence));
     for (const [set, spec] of Object.entries(P._phrase_sets || {})) {
       if (!sets.includes(set) || !spec.tools.includes('hook')) continue;
       for (const entry of P[set] || []) {
         const [pattern, desc] = Array.isArray(entry) ? entry : [entry, null];
+        // Three stacked adjectives are one finding, reported as the triad.
+        if (isTriad && desc?.startsWith('stacked adjectives')) continue;
         const m = sentence.match(new RegExp(pattern, 'i'));
         if (m) add(spec.kind, desc || m[0].trim(), sentence, spec.soft);
       }
     }
-    if (sets.includes('ambiguous_phrases') && TRIADS.some(t => t.test(sentence))) {
+    if (isTriad) {
       add('ambiguous', 'group of three; keep it only if exactly three things exist', sentence, true);
     }
     if (sets.includes('structural')) {

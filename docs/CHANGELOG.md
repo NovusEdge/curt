@@ -2,6 +2,14 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- The group-of-three note now catches a triad after an introductory comma or with an article on the second item, and reports three stacked adjectives once.
+- The announcing-tail rule now catches a heading with no blank line under it and a tail inside bold. `lint.py` no longer flags a wrapped line whose continuation starts with a capital.
+- "it gives ... two layers/things/parts" is now a soft hook note, because the count is often real.
+
 ## [0.8.2]
 
 ### Added
