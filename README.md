@@ -87,6 +87,9 @@ Injected at session start. A router adds code, prose, or commit rules from conte
 - Distinguish proposed, implemented, and tested behavior.
 - Never invent experience or stronger claims to make the prose read better.
 - Use connected sentences and the structure the reader needs.
+- Give a reply past about 150 words structure: paragraphs, headings, lists or a table.
+
+After each reply the hook also checks its [shape](docs/hooks.md#reply-shape-checks): long paragraphs, sentences and blocks.
 
 There is no sentence cap, one-fact rule, or automatic requirement to rewrite a
 flagged word. The standalone linter still provides its existing strict lint

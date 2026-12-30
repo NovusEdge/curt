@@ -7,7 +7,7 @@ Five hooks run without being invoked.
 | `SessionStart` | startup, resume, clear, **compact** | Injects `rules/core.md`. The `compact` matcher restores the rules after a summarization drops them. |
 | `SubagentStart` | every subagent and workflow agent | Injects `core.md` into the fresh context a subagent starts with. |
 | `PreToolUse` | every Bash call outside auto mode | Flags a file op that belongs to a native tool (a redirect into a source file, `sed -i`, `cat` of a doc) and asks before it runs. See Tool discipline below. |
-| `PostToolUse` | every tool call | Routes one context rule file in (`code`/`prose`/`commit`, once each per session), then lints the prose written so far and reports a finding next to the tool result. |
+| `PostToolUse` | `Write`, `Edit`, `MultiEdit`, `NotebookEdit` and `Bash` calls | Routes one context rule file in (`code`/`prose`/`commit`, once each per session). After a file write it also lints the prose written since the current prompt and reports each finding once per turn. |
 | `UserPromptSubmit` | every prompt | Lints the previous turn and names what `PostToolUse` did not reach. Every 9th prompt it restates a one-line reminder. |
 
 The prose-lint hooks never block. They present matches as possible editorial
@@ -16,6 +16,28 @@ authorship. `PostToolUse` carries findings in `additionalContext`;
 `UserPromptSubmit` prints the previous turn's findings as hook context. Neither
 asks for another generated response solely to clear a finding. The `PreToolUse`
 guard is the one hook that can stop a call, and it asks by default rather than denying.
+
+## Reply shape checks
+
+The hook checks how a reply is laid out, as well as its words. The findings are
+listed under "Readability" at the next prompt and never mid-turn.
+
+| Finding | Reported when |
+|---|---|
+| buried lead | the turn's last message opens with an intent phrase such as "Let me" or "Based on" |
+| long list item | one item is over 70 words |
+| long sentence | a sentence is over 35 words |
+| prose table | three or more `Label: value` lines in a row |
+| wall of text | a paragraph is over 70 words |
+| unbroken block | more than 6 prose lines have no break |
+
+Headings, list items, table rows and fenced code break a paragraph or block. A
+code span counts as one word. At most 4 shape findings are reported per reply.
+The limits are `shape_limits` in `patterns.json`, and removing `shape` from
+`hook_confidence` turns the checks off. There is no per-project override.
+
+A reply over 250 words also gets a length note, unless it has a heading or a
+table row.
 
 ## Configuration
 
