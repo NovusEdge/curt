@@ -113,6 +113,8 @@ assert.ok(!hit('The runner polls /health until the version matches.'), 'plain re
   // A `#` comment in a fence is not a heading, so the reply stays unstructured.
   const fenced = `${'The queue drains. '.repeat(90)}\n\n\`\`\`sh\n# restart\nmake up\n\`\`\``;
   assert.ok(check(fenced).some(v => /words of prose/.test(v.match)), 'fence comment counted as a heading');
+  const tabled = `${'The queue drains. '.repeat(90)}\n\n| job | state |\n|---|---|\n| sync | done |`;
+  assert.ok(!check(tabled).some(v => /words of prose/.test(v.match)), 'a table did not count as structure');
 }
 
 // Shape checks. Each limit is pinned on both sides against the text it counts.
@@ -143,6 +145,17 @@ assert.ok(!hit('The runner polls /health until the version matches.'), 'plain re
   assert.deepStrictEqual(rules(item), ['long list item']);
   assert.deepStrictEqual(rules('Cause: a stale lock\nFix: release it\nRisk: none'), ['prose table']);
   assert.deepStrictEqual(rules('- Cause: a stale lock\n- Fix: release it\n- Risk: none'), []);
+
+  const forty = `${sentence(20)} ${sentence(20)}`;
+  for (const between of ['- one item', '## Next', '| job | state |']) {
+    assert.deepStrictEqual(rules(`${forty}\n${between}\n${forty}`), [], `paragraph ran past ${between}`);
+  }
+  // Three 20-word Finnish sentences, then three that open with a digit.
+  const finnish = `Ääni ${'sana '.repeat(18)}loppuu.`;
+  const digit = `3 ${'retries '.repeat(18)}ran.`;
+  for (const s of [finnish, digit]) {
+    assert.deepStrictEqual(rules(`${s} ${s} ${s}`), [], `sentences merged before ${s[0]}`);
+  }
 
   const twenty = 'the worker waits on the queue until the lease expires and then it takes the next job from the list';
   assert.deepStrictEqual(rules(`It covers slow paths, e.g. The case where ${twenty} while ${twenty}.`), ['long sentence']);
@@ -304,15 +317,16 @@ assert.ok(!found[0].sentence.includes('lock is fine'), 'sentence split failed');
   const file = path.join(os.tmpdir(), 'anti-slop-selftest-turn.jsonl');
   const session = 'selftest-turn';
   const state = path.join(os.tmpdir(), `anti-slop-${session}.json`);
+  let entries = 0;
   const line = (type, content, extra = {}) =>
-    JSON.stringify({ type, uuid: `u-${JSON.stringify(content).slice(0, 40)}`, message: { content }, ...extra });
+    JSON.stringify({ type, uuid: `u-${entries++}`, message: { content }, ...extra });
   const say = text => line('assistant', [{ type: 'text', text }]);
   const toolUse = line('assistant', [{ type: 'tool_use', id: 't1', name: 'Write', input: {} }]);
   const toolResult = size =>
     line('user', [{ type: 'tool_result', tool_use_id: 't1', content: 'x'.repeat(size) }], { toolUseResult: 'ok' });
-  const run = event =>
+  const run = (event, extra = {}) =>
     execFileSync(process.execPath, [path.join(__dirname, 'inject.js')], {
-      input: JSON.stringify({ hook_event_name: event, session_id: session, transcript_path: file, tool_name: 'Write' }),
+      input: JSON.stringify({ hook_event_name: event, session_id: session, transcript_path: file, tool_name: 'Write', ...extra }),
       encoding: 'utf8',
     });
   const write = lines => fs.writeFileSync(file, lines.join('\n'));
@@ -341,6 +355,49 @@ assert.ok(!found[0].sentence.includes('lock is fine'), 'sentence split failed');
     // "Once per turn": the next turn may report the same words again.
     write([line('user', 'again'), say('We leverage the cache.'), toolUse, toolResult(2)]);
     assert.match(run('PostToolUse'), /leverage/, 'the next turn stayed muted');
+
+    // Another session's message is a meta entry and still opens a turn. A skill
+    // body is a meta entry that does not.
+    const slop = [line('user', 'one'), say('We leverage the cache.')];
+    const meta = extra => line('user', 'Another Claude session sent a message: go', { isMeta: true, ...extra });
+    reset();
+    write(slop);
+    run('UserPromptSubmit');
+    write([...slop, meta({ promptSource: 'system' }), toolUse, toolResult(2)]);
+    assert.strictEqual(run('PostToolUse'), '', 'previous turn linted after a peer message');
+    reset();
+    write([...slop, meta({}), toolUse, toolResult(2)]);
+    assert.match(run('PostToolUse'), /leverage/, 'a skill body ended the turn');
+
+    // A prompt queued mid-turn fires UserPromptSubmit and leaves the turn open.
+    const queued = JSON.stringify({ type: 'attachment', attachment: { type: 'queued_command' } });
+    const open = [...slop, toolUse, toolResult(2)];
+    reset();
+    write(open);
+    assert.match(run('PostToolUse'), /leverage/);
+    write([...open, queued]);
+    run('UserPromptSubmit');
+    write([...open, queued, toolUse, toolResult(2)]);
+    assert.strictEqual(run('PostToolUse'), '', 'a queued prompt brought the finding back');
+    reset();
+    write([...slop, queued]);
+    assert.match(run('UserPromptSubmit'), /leverage/);
+    write([...slop, queued, toolUse, toolResult(2)]);
+    assert.strictEqual(run('PostToolUse'), '', 'reported at the queued prompt, then mid-turn');
+    write([...slop, queued, say('Done.')]);
+    assert.ok(!/leverage/.test(run('UserPromptSubmit')), 'reported at the queued prompt, then at the next');
+
+    // A subagent's payload carries the main session's transcript.
+    reset();
+    write(open);
+    assert.strictEqual(run('PostToolUse', { agent_id: 'a1' }), '', 'a subagent got the main finding');
+    assert.match(run('PostToolUse'), /leverage/, 'the subagent used up the main finding');
+
+    reset();
+    write(slop);
+    run('UserPromptSubmit');
+    write([...slop, line('user', [{ type: 'image' }]), say('Done.')]);
+    assert.strictEqual(run('UserPromptSubmit'), '', 'turns joined across an image-only prompt');
   } finally {
     fs.unlinkSync(file);
     reset();

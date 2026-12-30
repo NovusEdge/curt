@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Slop detection over a transcript. inject.js is the only caller.
+// Slop detection over a transcript. inject.js calls it, Hermes runs it with
+// --json, and readable-responses 0.6 loads lastTurn and prosify from it.
 //
 // Blocks nothing. A Stop hook can block and send the model back to rewrite, but
 // the rewrite ships as a second message for one prompt. The lint runs at
@@ -48,7 +49,7 @@ function inflect(word) {
 // which is what UserPromptSubmit reports. Mid-turn passes currentOnly, because
 // that turn has already been reported.
 function lastTurn(transcriptPath, { currentOnly = false } = {}) {
-  const out = { assistant: null, final: null, uuid: null, user: null };
+  const out = { assistant: null, final: null, uuid: null, user: null, opener: null };
   if (!transcriptPath || !fs.existsSync(transcriptPath)) return out;
 
   const lines = readTail(transcriptPath).trim().split('\n');
@@ -60,11 +61,13 @@ function lastTurn(transcriptPath, { currentOnly = false } = {}) {
     } catch {
       continue;
     }
-    if (entry.isMeta || isToolResult(entry)) continue;
+    // Another session's message is meta and opens a turn; promptSource marks it.
+    if ((entry.isMeta && !entry.promptSource) || isToolResult(entry)) continue;
     const text = textOf(entry);
     // Ahead of the empty-text skip: an image-only prompt still opens a turn.
-    if (entry.type === 'user' && (currentOnly || (text && texts.length))) {
+    if (entry.type === 'user' && (currentOnly || texts.length)) {
       out.user = text;
+      out.opener = entry.uuid || null;
       break;
     }
     if (!text || entry.type !== 'assistant') continue;
@@ -162,12 +165,14 @@ const PREAMBLE = /^(?:let(?:'s| me)\b|i'?ll\b|i will\b|i'?m going to\b|here'?s w
 // "**A bold lead.** Next" and ". `flag` does" from reading as one sentence.
 // sentences() stays separate: the phrase patterns also need it to break at
 // headings and bullets.
-const SENTENCE_BREAK = /(?<=[.!?](?:\*\*|[*_)"])?)(?<!\b(?:e\.g|i\.e|etc|vs|cf|al|approx|Dr|Mr|Mrs|Ms|Prof|Fig)\.)\s+(?=[A-Z"'(—`*[])/;
+const SENTENCE_BREAK = /(?<=[.!?](?:\*\*|[*_)"])?)(?<!\b(?:e\.g|i\.e|etc|vs|cf|al|approx|Dr|Mr|Mrs|Ms|Prof|Fig)\.)\s+(?=[\p{Lu}\d"'(—`*[])/u;
 
 const paragraphs = prose =>
   prose
+    .split('\n')
+    .map(l => (isStructural(l) ? '' : l))
+    .join('\n')
     .split(/\n\s*\n/)
-    .map(block => block.split('\n').filter(l => l.trim() && !isStructural(l)).join(' '))
     .map(block => block.replace(/\s+/g, ' ').trim())
     .filter(Boolean);
 
@@ -390,7 +395,8 @@ if (require.main === module && process.argv.includes('--json')) {
     }
     const assistant = String((data && data.assistant) || '');
     const user = String((data && data.user) || '');
-    process.stdout.write(JSON.stringify(assistant.trim() ? check(assistant, user) : []) + '\n');
+    const final = String((data && data.final) || '');
+    process.stdout.write(JSON.stringify(assistant.trim() ? check(assistant, user, final) : []) + '\n');
   });
 }
 

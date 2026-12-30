@@ -12,12 +12,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 
 - The length note skips a reply that has a heading or a table row.
-- The mid-turn lint runs only after `Write`, `Edit`, `MultiEdit` and `NotebookEdit`. The `PostToolUse` hook no longer starts for tools other than these and `Bash`.
+- In Claude Code, the mid-turn lint runs only after `Write`, `Edit`, `MultiEdit` and `NotebookEdit`. The `PostToolUse` hook no longer starts for tools other than these and `Bash`.
 
 ### Fixed
 
 - The mid-turn lint no longer reports the previous reply's findings after a new prompt.
 - A long turn no longer repeats the same mid-turn finding after each tool call.
+- A turn opened by another session's message, or by an image alone, is no longer joined to the turn before it.
+- A prompt queued during a turn no longer brings the turn's findings back.
+- A subagent's file write no longer receives the main session's finding.
 
 ## [0.8.3]
 

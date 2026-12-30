@@ -86,6 +86,8 @@ The plugin in `.hermes-plugin/` maps each hook onto Hermes:
 | PostToolUse | `on_interim_message` collects the turn's prose; `transform_tool_result` appends rule files and findings to the tool result |
 | PreToolUse on Bash | `pre_tool_call` on `terminal`; `ask` maps to Hermes's approval prompt, `deny` to a block |
 
+The mid-turn lint in Hermes still runs after every tool.
+
 Hermes delivers interim messages on a background queue, so prose written just before a fast tool call can miss the mid-turn check. The next prompt's lint covers the whole previous turn and reports it then.
 
 The guard is off when Hermes runs without approvals (`--yolo` or `approvals.mode: off`), the counterpart of auto mode. Its messages name Hermes's `patch`, `write_file` and `read_file` tools.

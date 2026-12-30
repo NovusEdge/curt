@@ -219,10 +219,14 @@ function midTurn(data) {
   }
 
   let seen = state.seen || [];
-  const turn = WRITE_TOOLS.has(data.tool_name)
+  let turnKey = state.turnKey;
+  // A subagent's payload (agent_id) carries the main session's transcript.
+  const turn = WRITE_TOOLS.has(data.tool_name) && !data.agent_id
     ? lastTurn(data.transcript_path, { currentOnly: true })
     : null;
   if (turn?.assistant) {
+    seen = seenIn(state, turn);
+    turnKey = turn.opener || turnKey;
     const fresh = check(turn.assistant, turn.user)
       .filter(v => !v.soft)
       .filter(v => !seen.includes(key(v)));
@@ -242,7 +246,7 @@ function midTurn(data) {
   }
 
   if (!blocks.length) return;
-  saveState(data.session_id, { ...state, seen, injected });
+  saveState(data.session_id, { ...state, seen, turnKey, injected });
 
   process.stdout.write(
     JSON.stringify({
@@ -256,26 +260,24 @@ function midTurn(data) {
 
 const key = v => `${v.kind}:${v.match}:${v.sentence}`;
 
+// The findings already delivered for this turn. A prompt does not end a turn (one
+// queued mid-turn leaves it running), so only a new opening entry drops them. A
+// null opener means a long turn pushed that entry out of the transcript tail, so
+// it counts as the same turn; otherwise every tool call repeats the findings.
+const seenIn = (state, turn) =>
+  !turn.opener || turn.opener === state.turnKey ? state.seen || [] : [];
+
 function report(data) {
   const state = loadState(data.session_id);
-  // `seen` covers one turn and this prompt ends it, so it is cleared here. Do not
-  // key it on the turn's opening prompt instead: a long turn pushes that prompt
-  // out of the transcript tail, and every tool call then repeats the findings.
-  const seen = state.seen || [];
   const turn = lastTurn(data.transcript_path);
+  if (!turn.assistant) return [];
   // Each turn is reported once. Without this the same text repeats every prompt.
-  const isUnreported = turn.assistant && !(turn.uuid && turn.uuid === state.lastUuid);
-  saveState(data.session_id, {
-    ...state,
-    seen: [],
-    lastUuid: isUnreported ? turn.uuid : state.lastUuid,
-  });
-  if (!isUnreported) return [];
+  if (turn.uuid && turn.uuid === state.lastUuid) return [];
 
   // A finding the PostToolUse hook already delivered stays out. The model acted
   // on it mid-turn; a repeat reads as a second offence.
+  const seen = seenIn(state, turn);
   const violations = check(turn.assistant, turn.user, turn.final).filter(v => !seen.includes(key(v)));
-  if (!violations.length) return [];
 
   // Grouped under a named directive per kind. A flat "anti-slop found 3
   // violations" reads as a log line and gets skimmed; the rule name tells the
@@ -289,6 +291,13 @@ function report(data) {
     (a, b) => (rank[a.kind] ?? 9) - (rank[b.kind] ?? 9)
   );
   const shown = ordered.slice(0, MAX_REPORTED);
+  saveState(data.session_id, {
+    ...state,
+    lastUuid: turn.uuid,
+    turnKey: turn.opener || state.turnKey,
+    seen: [...seen, ...shown.map(key)].slice(-200),
+  });
+  if (!violations.length) return [];
   const out = [];
   for (const kind of [...new Set(shown.map(v => v.kind))]) {
     out.push(`${DIRECTIVE[kind] || DIRECTIVE.default}: possible editorial issues in your previous message:`);

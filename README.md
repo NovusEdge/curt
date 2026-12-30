@@ -91,8 +91,8 @@ Injected at session start. A router adds code, prose, or commit rules from conte
 
 After each reply the hook also checks its [shape](docs/hooks.md#reply-shape-checks): long paragraphs, sentences and blocks.
 
-There is no sentence cap, one-fact rule, or automatic requirement to rewrite a
-flagged word. The standalone linter still provides its existing strict lint
+The length limits only produce notes. There is no one-fact rule or automatic
+requirement to rewrite a flagged word. The standalone linter still provides its existing strict lint
 profile for callers that explicitly choose it.
 
 ## Usage

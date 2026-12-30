@@ -68,16 +68,16 @@ class HistoryTest(unittest.TestCase):
 
     def test_previous_turn_skips_current_prompt(self):
         self.assertEqual(history.previous_turn([user("why"), assistant("because"), user("now?")]),
-                         ("why", "because"))
+                         ("why", "because", "because"))
 
     def test_previous_turn_joins_across_tools(self):
         messages = [user("fix it"), assistant("Looking.", tool_calls=[{"id": "c"}]), tool("log"),
                     assistant(None, tool_calls=[{"id": "d"}]), tool("more"), assistant("Fixed."),
                     user("thanks")]
-        self.assertEqual(history.previous_turn(messages), ("fix it", "Looking.\n\nFixed."))
+        self.assertEqual(history.previous_turn(messages), ("fix it", "Looking.\n\nFixed.", "Fixed."))
 
     def test_previous_turn_without_assistant(self):
-        self.assertEqual(history.previous_turn([user("first")]), ("", ""))
+        self.assertEqual(history.previous_turn([user("first")]), ("", "", ""))
 
 
 class NodeRunnerTest(unittest.TestCase):
@@ -283,6 +283,11 @@ class PreviousReplyTest(PluginCase):
         self.assertIn("Response substance: possible editorial issues in your previous message:", text)
         self.assertIn("delve", text)
         self.assertTrue(text.rstrip().endswith("Continue the user's task."))
+
+    def test_progress_line_is_not_the_lead(self):
+        messages = [user("which port"), assistant("I'll read the config.", tool_calls=[{"id": "c"}]),
+                    tool("port: 8080"), assistant("The port is 8080."), user("ok")]
+        self.assertIsNone(self.prompt(messages))
 
     def test_clean_reply_is_silent(self):
         self.assertIsNone(self.prompt([user("why"), assistant(CLEAN), user("ok")]))
