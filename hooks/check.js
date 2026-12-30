@@ -48,8 +48,12 @@ function inflect(word) {
 // With no text after the newest prompt, the walk goes on to the turn before it,
 // which is what UserPromptSubmit reports. Mid-turn passes currentOnly, because
 // that turn has already been reported.
+//
+// finished is false while the turn's newest assistant entry or tool result still
+// leads to more work: a tool result, a tool call, thinking, or text that
+// Claude Code marks stop_reason "tool_use".
 function lastTurn(transcriptPath, { currentOnly = false } = {}) {
-  const out = { assistant: null, final: null, uuid: null, user: null, opener: null };
+  const out = { assistant: null, final: null, uuid: null, user: null, opener: null, finished: null };
   if (!transcriptPath || !fs.existsSync(transcriptPath)) return out;
 
   const lines = readTail(transcriptPath).trim().split('\n');
@@ -62,8 +66,17 @@ function lastTurn(transcriptPath, { currentOnly = false } = {}) {
       continue;
     }
     // Another session's message is meta and opens a turn; promptSource marks it.
-    if ((entry.isMeta && !entry.promptSource) || isToolResult(entry)) continue;
+    if (isToolResult(entry)) {
+      out.finished ??= false;
+      continue;
+    }
+    if (entry.isMeta && !entry.promptSource) continue;
     const text = textOf(entry);
+    if (entry.type === 'assistant') {
+      out.finished ??= Boolean(text) && entry.message?.stop_reason !== 'tool_use';
+    }
+    // A prompt newer than any text belongs to a later turn than the one returned.
+    if (entry.type === 'user' && !texts.length) out.finished = null;
     // Ahead of the empty-text skip: an image-only prompt still opens a turn.
     if (entry.type === 'user' && (currentOnly || texts.length)) {
       out.user = text;
@@ -186,9 +199,16 @@ function lineRuns(lines, belongs) {
   return runs.filter(run => run.length);
 }
 
+// Whether a reply's first line, headings aside, is prose. Read from the raw text:
+// prosify removes a leading fence or quote, which would promote a later line.
+function opensInProse(raw) {
+  const first = raw.split('\n').find(l => l.trim() && !/^\s*(#{1,6}\s|---)/.test(l));
+  return Boolean(first) && !isStructural(first) && !/^\s*(```|~~~|>)/.test(first);
+}
+
 // Paragraph, sentence and block length. `closing` is the turn's last message: a
 // progress line before a tool call may open with what it is about to do.
-function shape(prose, closing) {
+function shape(prose, closing, closingRaw) {
   const limits = P.shape_limits;
   const found = new Map();
   const add = (rule, detail, text) => {
@@ -205,7 +225,7 @@ function shape(prose, closing) {
   };
 
   const opening = paragraphs(closing)[0]?.split(SENTENCE_BREAK)[0];
-  if (opening && PREAMBLE.test(opening)) {
+  if (opening && opensInProse(closingRaw) && PREAMBLE.test(opening)) {
     add('buried lead', 'opens with an intent or setup phrase', opening);
   }
 
@@ -298,7 +318,8 @@ function check(assistantText, userText, finalText) {
     // Each code span counts as one word here. The word checks delete them, which
     // would empty a list item that is only a path and join the sentences around one.
     const readable = text => prosify(text, '`…`');
-    violations.push(...shape(readable(assistantText), readable(finalText || assistantText)));
+    const closing = finalText || assistantText;
+    violations.push(...shape(readable(assistantText), readable(closing), closing));
   }
   return violations;
 }

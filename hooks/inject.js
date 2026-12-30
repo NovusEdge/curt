@@ -277,7 +277,11 @@ function report(data) {
   // A finding the PostToolUse hook already delivered stays out. The model acted
   // on it mid-turn; a repeat reads as a second offence.
   const seen = seenIn(state, turn);
-  const violations = check(turn.assistant, turn.user, turn.final).filter(v => !seen.includes(key(v)));
+  // A prompt queued mid-turn lands here too. Shape waits for the finished reply,
+  // which the next prompt reads under a new uuid.
+  const violations = check(turn.assistant, turn.user, turn.final)
+    .filter(v => turn.finished || v.kind !== 'shape')
+    .filter(v => !seen.includes(key(v)));
 
   // Grouped under a named directive per kind. A flat "anti-slop found 3
   // violations" reads as a log line and gets skimmed; the rule name tells the

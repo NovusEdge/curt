@@ -18,7 +18,9 @@ import ast
 import io
 import json
 import re
+import subprocess
 import sys
+import tempfile
 import tokenize
 from pathlib import Path
 
@@ -297,12 +299,15 @@ def load_tree_sitter():
     return get_parser
 
 
-def treesitter_findings(source: str, filename: str, language: str, get_parser) -> list[Finding]:
-    """Comment paraphrase and blank-line runs for a non-Python file."""
+def treesitter_findings(source: str, filename: str, language: str, get_parser) -> list[Finding] | None:
+    """Comment paraphrase and blank-line runs for a non-Python file.
+
+    None means the parser did not load, so nothing was checked.
+    """
     try:
         parser = get_parser(language)
     except Exception:
-        return []
+        return None
     tree = parser.parse(source.encode())
     lines = source.split("\n")
     findings = []
@@ -376,7 +381,7 @@ def walk_sources(args):
 
 
 def check_file(path: Path, get_parser) -> tuple[list[Finding], bool]:
-    """Returns (findings, skipped). skipped means tree-sitter was missing."""
+    """Returns (findings, skipped). skipped means no parser read the file."""
     source = path.read_text(errors="replace")
     if "anti-slop: ignore-file" in source:
         return [], False
@@ -387,7 +392,8 @@ def check_file(path: Path, get_parser) -> tuple[list[Finding], bool]:
         return [], False
     if get_parser is None:
         return [], True
-    return treesitter_findings(source, str(path), language, get_parser), False
+    found = treesitter_findings(source, str(path), language, get_parser)
+    return (found or []), found is None
 
 
 def selftest():
@@ -443,6 +449,19 @@ def selftest():
         "    return parse(text)\n"
     )
     assert not python_findings(clean, "c.py"), "false positive on clean code"
+
+    def broken_parser(language):
+        raise LookupError(language)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        script = Path(tmp) / "a.js"
+        script.write_text("const a = 1;\n")
+        assert check_file(script, broken_parser) == ([], True), "unparsed file counted as checked"
+        # -S hides site-packages, so tree-sitter cannot be imported.
+        run = subprocess.run([sys.executable, "-S", __file__, "--json", "--check", str(script)],
+                             capture_output=True, text=True)
+        assert run.returncode == 1 and json.loads(run.stdout) == [], "skip passed --json --check"
+        assert "skipped" in run.stderr, "--json hid the skip notice"
     print("ast selftest ok")
 
 
@@ -470,14 +489,16 @@ def main():
             print(f"{f['file']}:{f['line']}: [{f['type']}] {f['match']}")
             if f["text"]:
                 print(f"  {f['text'].strip()}")
-        if skipped:
-            print(
-                f"\n{len(skipped)} non-Python file(s) skipped. For those languages:\n"
-                "  pip install tree-sitter 'tree-sitter-language-pack<2'",
-                file=sys.stderr,
-            )
         if not findings:
             print("No findings.")
+
+    # stderr, so --json stdout stays a JSON array.
+    if skipped:
+        print(
+            f"\n{len(skipped)} non-Python file(s) skipped: no parser could be loaded.\n"
+            "  They need: pip install tree-sitter 'tree-sitter-language-pack<2'",
+            file=sys.stderr,
+        )
 
     # A skipped file was not checked, so --check must not pass it.
     if check_mode and (findings or skipped):

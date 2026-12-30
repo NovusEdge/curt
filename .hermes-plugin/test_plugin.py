@@ -289,6 +289,13 @@ class PreviousReplyTest(PluginCase):
                     tool("port: 8080"), assistant("The port is 8080."), user("ok")]
         self.assertIsNone(self.prompt(messages))
 
+    def test_final_reply_preamble_is_reported(self):
+        messages = [user("which port"), assistant("Reading.", tool_calls=[{"id": "c"}]),
+                    tool("port: 8080"), assistant("Let me explain the port."), user("ok")]
+        text = self.prompt(messages)
+        self.assertIn("Readability: possible editorial issues", text)
+        self.assertIn("buried lead", text)
+
     def test_clean_reply_is_silent(self):
         self.assertIsNone(self.prompt([user("why"), assistant(CLEAN), user("ok")]))
 

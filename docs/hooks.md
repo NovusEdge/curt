@@ -39,6 +39,10 @@ The limits are `shape_limits` in `patterns.json`, and removing `shape` from
 A reply over 250 words also gets a length note, unless it has a heading or a
 table row.
 
+A prompt queued while a turn runs reports that turn before it ends. Shape
+findings wait for the finished reply, so a turn that is interrupted before its
+final reply gets none.
+
 ## Configuration
 
 `ANTI_SLOP_REMIND_EVERY` sets the reminder cadence (default 9). `ANTI_SLOP_TOOL_GUARD` sets the guard posture (below). Turn the whole plugin off with `/plugin disable curt`.

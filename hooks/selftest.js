@@ -168,6 +168,12 @@ assert.ok(!hit('The runner polls /health until the version matches.'), 'plain re
   // A progress line before a tool call is not how the reply opens.
   assert.deepStrictEqual(rules("I'll read the config.\n\nThe port is 8080.", 'The port is 8080.'), []);
 
+  // The lead is whatever the reply opens with, prose or not.
+  for (const opener of ['- The timeout is 30 s.', '| timeout | 30 s |', '```sh\nmake up\n```', '> timeout: 30 s']) {
+    assert.deepStrictEqual(rules(`${opener}\n\nLet me explain the retry path.`), [], `later paragraph read as the lead after ${opener}`);
+  }
+  assert.deepStrictEqual(rules('## Retry\n\nLet me explain the retry path.'), ['buried lead']);
+
   const many = Array.from({ length: 6 }, (_, i) => `Case ${i} ${sentence(36)}`).join('\n\n');
   assert.strictEqual(rules(many).length, 4, 'per-reply cap ignored');
 }
@@ -197,6 +203,28 @@ assert.ok(!hit('The runner polls /health until the version matches.'), 'plain re
     assert.match(run('UserPromptSubmit', prompt, line('assistant', long)), /^Readability: [\s\S]*long sentence: 42 words/);
     const progress = [prompt, line('assistant', "I'll read the config."), line('assistant', 'The port is 8080.')];
     assert.ok(!/buried lead/.test(run('UserPromptSubmit', ...progress)), 'progress line read as the lead');
+
+    // A prompt queued mid-turn reports before the turn has a final reply.
+    const reply = (text, stop_reason) =>
+      JSON.stringify({ type: 'assistant', uuid: `u-${text}`, message: { content: [{ type: 'text', text }], stop_reason } });
+    const call = JSON.stringify({ type: 'assistant', uuid: 'u-call', message: { content: [{ type: 'tool_use', id: 't', name: 'Read', input: {} }] } });
+    const result = JSON.stringify({ type: 'user', uuid: 'u-res', toolUseResult: 'ok', message: { content: [{ type: 'tool_result', tool_use_id: 't', content: 'ok' }] } });
+    const interim = reply("I'll read the config.", 'tool_use');
+    for (const [label, ...tail] of [
+      ['a text that stops for a tool', interim],
+      ['a tool call', interim, call],
+      ['a tool result', reply("I'll read the config."), call, result],
+    ]) {
+      fs.rmSync(state, { force: true });
+      assert.strictEqual(run('UserPromptSubmit', prompt, ...tail), '', `shape judged a turn ending in ${label}`);
+    }
+    // The finished reply is still checked after that queued report.
+    const finished = [prompt, interim, call, result, reply('Let me explain the retry path.', 'end_turn')];
+    assert.match(run('UserPromptSubmit', ...finished), /buried lead/, 'final reply missed after a queued prompt');
+    // Tool calls of a newer turn with no text yet do not unfinish the one before.
+    fs.rmSync(state, { force: true });
+    const newer = [prompt, reply(long, 'end_turn'), line('user', 'go on'), call, result];
+    assert.match(run('UserPromptSubmit', ...newer), /long sentence/, 'finished turn read as unfinished');
   } finally {
     fs.unlinkSync(file);
     try { fs.unlinkSync(state); } catch { /* never written */ }
