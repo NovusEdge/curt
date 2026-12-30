@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Slop detection over a transcript. inject.js is the only caller.
+// Slop detection over a transcript. inject.js calls it, Hermes runs it with
+// --json, and readable-responses 0.6 loads lastTurn and prosify from it.
 //
 // Blocks nothing. A Stop hook can block and send the model back to rewrite, but
 // the rewrite ships as a second message for one prompt. The lint runs at
@@ -37,14 +38,22 @@ function inflect(word) {
   return `${word}(?:s|es|ed|ing|ly)?`;
 }
 
-// Returns every assistant text in the last turn, the uuid of its final message,
-// and the user prompt that opened the turn.
+// Returns every assistant text in the last turn, the text and uuid of its final
+// message, and the user prompt that opened the turn.
 //
 // One turn spans many assistant entries: Claude Code writes a new entry per text
 // block, so prose written before a tool call sits several entries back. Reading
 // only the final entry left most of a tool-using turn unchecked.
-function lastTurn(transcriptPath) {
-  const out = { assistant: null, uuid: null, user: null };
+//
+// With no text after the newest prompt, the walk goes on to the turn before it,
+// which is what UserPromptSubmit reports. Mid-turn passes currentOnly, because
+// that turn has already been reported.
+//
+// finished is false while the turn's newest assistant entry or tool result still
+// leads to more work: a tool result, a tool call, thinking, or text that
+// Claude Code marks stop_reason "tool_use".
+function lastTurn(transcriptPath, { currentOnly = false } = {}) {
+  const out = { assistant: null, final: null, uuid: null, user: null, opener: null, finished: null };
   if (!transcriptPath || !fs.existsSync(transcriptPath)) return out;
 
   const lines = readTail(transcriptPath).trim().split('\n');
@@ -56,18 +65,30 @@ function lastTurn(transcriptPath) {
     } catch {
       continue;
     }
-    if (entry.isMeta || isToolResult(entry)) continue;
+    // Another session's message is meta and opens a turn; promptSource marks it.
+    if (isToolResult(entry)) {
+      out.finished ??= false;
+      continue;
+    }
+    if (entry.isMeta && !entry.promptSource) continue;
     const text = textOf(entry);
-    if (!text) continue;
     if (entry.type === 'assistant') {
-      if (!out.uuid) out.uuid = entry.uuid || null;
-      texts.unshift(text);
-    } else if (entry.type === 'user' && texts.length) {
+      out.finished ??= Boolean(text) && entry.message?.stop_reason !== 'tool_use';
+    }
+    // A prompt newer than any text belongs to a later turn than the one returned.
+    if (entry.type === 'user' && !texts.length) out.finished = null;
+    // Ahead of the empty-text skip: an image-only prompt still opens a turn.
+    if (entry.type === 'user' && (currentOnly || texts.length)) {
       out.user = text;
+      out.opener = entry.uuid || null;
       break;
     }
+    if (!text || entry.type !== 'assistant') continue;
+    if (!out.uuid) out.uuid = entry.uuid || null;
+    texts.unshift(text);
   }
   out.assistant = texts.join('\n\n') || null;
+  out.final = texts[texts.length - 1] || null;
   return out;
 }
 
@@ -112,10 +133,10 @@ function textOf(entry) {
 // double-quoted span is how you cite slop, and this plugin's own subject is
 // banned words, so flagging the citation is its most common false positive.
 // The span must stay on one line; a quote that spans lines is usually prose.
-function prosify(text) {
+function prosify(text, codeSpan = '') {
   return normalize(text)
     .replace(/```[\s\S]*?```/g, '')
-    .replace(/`[^`]*`/g, '')
+    .replace(/`[^`]*`/g, codeSpan)
     .replace(/"[^"\n]*"/g, '""')
     .split('\n')
     .filter(l => !l.trimStart().startsWith('>'))
@@ -141,7 +162,109 @@ const TRIADS = Object.values(P.triad_words || {}).map(words => {
   );
 });
 
-function check(assistantText, userText) {
+const wordCount = s => s.split(/\s+/).filter(Boolean).length;
+
+// A list item, heading, table row or rule carries its own visual break, so it
+// never counts toward a paragraph or an unbroken block.
+const isStructural = line => /^\s*([-*+]\s|\d+[.)]\s|#{1,6}\s|\||---)/.test(line);
+const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])\s+(.*)$/;
+// A short label followed by its value: one row of a table written as prose.
+const LABELLED = /^[^:\n]{1,40}:\s+\S/;
+// Openers that spend the first sentence on intent instead of the finding.
+const PREAMBLE = /^(?:let(?:'s| me)\b|i'?ll\b|i will\b|i'?m going to\b|here'?s what\b|sure[,.!]|great[,.!]|first,|to start\b|looking at\b|based on\b)/i;
+
+// Without the abbreviation lookbehind, "e.g. The" splits one long sentence into
+// two short ones and it goes unreported. The closing and opening marks keep
+// "**A bold lead.** Next" and ". `flag` does" from reading as one sentence.
+// sentences() stays separate: the phrase patterns also need it to break at
+// headings and bullets.
+const SENTENCE_BREAK = /(?<=[.!?](?:\*\*|[*_)"])?)(?<!\b(?:e\.g|i\.e|etc|vs|cf|al|approx|Dr|Mr|Mrs|Ms|Prof|Fig)\.)\s+(?=[\p{Lu}\d"'(—`*[])/u;
+
+const paragraphs = prose =>
+  prose
+    .split('\n')
+    .map(l => (isStructural(l) ? '' : l))
+    .join('\n')
+    .split(/\n\s*\n/)
+    .map(block => block.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+
+// Runs of consecutive lines that pass `belongs`.
+function lineRuns(lines, belongs) {
+  const runs = [[]];
+  for (const line of lines) {
+    if (belongs(line)) runs[runs.length - 1].push(line.trim());
+    else runs.push([]);
+  }
+  return runs.filter(run => run.length);
+}
+
+// Whether a reply's first line, headings aside, is prose. Read from the raw text:
+// prosify removes a leading fence or quote, which would promote a later line.
+function opensInProse(raw) {
+  const first = raw.split('\n').find(l => l.trim() && !/^\s*(#{1,6}\s|---)/.test(l));
+  return Boolean(first) && !isStructural(first) && !/^\s*(```|~~~|>)/.test(first);
+}
+
+// Paragraph, sentence and block length. `closing` is the turn's last message: a
+// progress line before a tool call may open with what it is about to do.
+function shape(prose, closing, closingRaw) {
+  const limits = P.shape_limits;
+  const found = new Map();
+  const add = (rule, detail, text) => {
+    const sentence = clip(text);
+    found.set(`${rule}:${sentence}`, { kind: 'shape', soft: true, match: `${rule}: ${detail}`, sentence });
+  };
+  const longSentences = text => {
+    for (const sentence of text.split(SENTENCE_BREAK)) {
+      const count = wordCount(sentence);
+      if (count > limits.sentenceWords) {
+        add('long sentence', `${count} words (over ${limits.sentenceWords})`, sentence.trim());
+      }
+    }
+  };
+
+  const opening = paragraphs(closing)[0]?.split(SENTENCE_BREAK)[0];
+  if (opening && opensInProse(closingRaw) && PREAMBLE.test(opening)) {
+    add('buried lead', 'opens with an intent or setup phrase', opening);
+  }
+
+  const lines = prose.split('\n');
+  for (const line of lines) {
+    const item = line.match(LIST_ITEM)?.[1].replace(/\s+/g, ' ').trim();
+    if (!item) continue;
+    const count = wordCount(item);
+    if (count > limits.paragraphWords) {
+      add('long list item', `${count} words in one list item (over ${limits.paragraphWords})`, item);
+    }
+    longSentences(item);
+  }
+
+  const isLabelled = line => !isStructural(line) && LABELLED.test(line.trim());
+  for (const run of lineRuns(lines, isLabelled)) {
+    if (run.length >= 3) {
+      add('prose table', `${run.length} labelled lines in a row (a table may read better)`, run[0]);
+    }
+  }
+
+  for (const paragraph of paragraphs(prose)) {
+    const count = wordCount(paragraph);
+    if (count > limits.paragraphWords) {
+      add('wall of text', `${count} words in one paragraph (over ${limits.paragraphWords})`, paragraph);
+    }
+    longSentences(paragraph);
+  }
+
+  for (const run of lineRuns(lines, line => line.trim() && !isStructural(line))) {
+    if (run.length > limits.blockLines) {
+      add('unbroken block', `${run.length} prose lines with no break (over ${limits.blockLines})`, run[0]);
+    }
+  }
+
+  return [...found.values()].slice(0, limits.maxReported);
+}
+
+function check(assistantText, userText, finalText) {
   const prose = prosify(assistantText);
   // A word the user just used is theirs. Echoing it back is not slop.
   const userProse = normalize(userText || '').toLowerCase();
@@ -191,6 +314,13 @@ function check(assistantText, userText) {
   violations.push(...bulletBolding(prose));
   violations.push(...tooLong(prose));
   violations.push(...capitulation(prose, assistantText, userText));
+  if (sets.includes('shape')) {
+    // Each code span counts as one word here. The word checks delete them, which
+    // would empty a list item that is only a path and join the sentences around one.
+    const readable = text => prosify(text, '`…`');
+    const closing = finalText || assistantText;
+    violations.push(...shape(readable(assistantText), readable(closing), closing));
+  }
   return violations;
 }
 
@@ -226,10 +356,14 @@ function capitulation(prose, raw, userText) {
 
 // A long reply is sometimes the right reply, so this reports and never blocks.
 // Code and quoted output are already stripped, so the count is prose only.
+//
+// A reply with a heading or a table is a report somebody asked for; the shape
+// checks judge it. This reads the stripped text, so a `#` comment in a code
+// fence does not pass as a heading.
 function tooLong(prose) {
   const limit = P.length_warning_words || 400;
-  const words = prose.split(/\s+/).filter(Boolean).length;
-  if (words <= limit) return [];
+  const words = wordCount(prose);
+  if (words <= limit || /^\s{0,3}#{1,6}\s|^\s*\|.*\|/m.test(prose)) return [];
   return [
     {
       kind: 'verbosity',
@@ -282,7 +416,8 @@ if (require.main === module && process.argv.includes('--json')) {
     }
     const assistant = String((data && data.assistant) || '');
     const user = String((data && data.user) || '');
-    process.stdout.write(JSON.stringify(assistant.trim() ? check(assistant, user) : []) + '\n');
+    const final = String((data && data.final) || '');
+    process.stdout.write(JSON.stringify(assistant.trim() ? check(assistant, user, final) : []) + '\n');
   });
 }
 

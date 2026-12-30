@@ -6,11 +6,12 @@ DIRECTIVE = {
     "word": "Word choice",
     "phrase": "Construction",
     "structure": "Passage structure",
+    "shape": "Readability",
     "verbosity": "Length",
     "ambiguous": "Context-dependent wording",
     "default": "Editorial note",
 }
-RANK = {"sycophancy": 0, "verbosity": 1, "phrase": 2, "structure": 3, "word": 4, "ambiguous": 5}
+RANK = {"sycophancy": 0, "verbosity": 1, "phrase": 2, "structure": 3, "shape": 4, "word": 5, "ambiguous": 6}
 SHORT = (
     "CURT WRITING REMINDER: preserve meaning, qualifications, and the author's "
     "voice. Make the smallest useful edit. Remove empty rhetoric without "

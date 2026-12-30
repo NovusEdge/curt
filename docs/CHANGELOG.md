@@ -2,6 +2,27 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0]
+
+### Added
+
+- The hook checks the shape of the previous reply: buried lead, long list item, long sentence, prose table, long paragraph and unbroken block. The findings are soft and appear under "Readability". The checks come from the readable-responses plugin. A prompt queued mid-turn reports none until the turn has its final reply, and a reply that opens with a list, table, fence or quote has no buried lead.
+- A core rule: a reply past about 150 words gets structure.
+
+### Changed
+
+- The length note skips a reply that has a heading or a table row.
+- In Claude Code, the mid-turn lint runs only after `Write`, `Edit`, `MultiEdit` and `NotebookEdit`. The `PostToolUse` hook no longer starts for tools other than these and `Bash`.
+
+### Fixed
+
+- The mid-turn lint no longer reports the previous reply's findings after a new prompt.
+- A long turn no longer repeats the same mid-turn finding after each tool call.
+- A turn opened by another session's message, or by an image alone, is no longer joined to the turn before it.
+- A prompt queued during a turn no longer brings the turn's findings back.
+- A subagent's file write no longer receives the main session's finding.
+- `ast_check.py --check` now fails when it skips a file for want of a parser. It passed before, and `tree-sitter-language-pack` 2.x made CI skip every non-Python file. A parser that fails to load counts as a skip too, and `--json` prints the skip notice to stderr.
+
 ## [0.8.3]
 
 ### Fixed

@@ -1,6 +1,8 @@
 {
   "_comment": "hook_confidence marks which sets the Stop hook blocks on. The linter reports every set.",
-  "hook_confidence": ["banned_words", "banned_phrases", "sycophancy", "sycophancy_tone", "verbosity", "ambiguous_phrases", "structural"],
+  "hook_confidence": ["banned_words", "banned_phrases", "sycophancy", "sycophancy_tone", "verbosity", "ambiguous_phrases", "structural", "shape"],
+  "_shape_comment": "Limits for the hook's shape checks on a reply: buried lead, long list item, long sentence, prose table, long paragraph, unbroken block. Findings are soft. maxReported caps them per reply so they do not crowd out the word and phrase findings.",
+  "shape_limits": { "paragraphWords": 70, "sentenceWords": 35, "blockLines": 6, "maxReported": 4 },
   "_length_comment": "Word count at which the UserPromptSubmit tier notes the length. Never blocks: a report the reader asked for runs as long as it needs. Anthropic hard-capped Claude Code responses at 100 words in April 2026 and reverted it four days later after a 3% eval drop, so this stays a soft nudge, not a cap.",
   "length_warning_words": 250,
 

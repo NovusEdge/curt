@@ -57,8 +57,9 @@ def session(session_id):
     return _sessions.setdefault(session_id or "", Session())
 
 
-def _check(assistant_text, user_text):
-    result = node_runner.run_json(CHECK_JS, {"assistant": assistant_text, "user": user_text})
+def _check(assistant_text, user_text, final=""):
+    payload = {"assistant": assistant_text, "user": user_text, "final": final}
+    result = node_runner.run_json(CHECK_JS, payload)
     return [v for v in result if isinstance(v, dict)] if isinstance(result, list) else []
 
 
@@ -72,7 +73,7 @@ def core_section(info):
 
 
 def _previous_report(s, previous_turn_id, conversation_history):
-    user_text, assistant_text = history.previous_turn(conversation_history or [])
+    user_text, assistant_text, final = history.previous_turn(conversation_history or [])
     if not assistant_text:
         return []
     digest = hashlib.sha1(f"{user_text}\0{assistant_text}".encode()).hexdigest()
@@ -80,7 +81,7 @@ def _previous_report(s, previous_turn_id, conversation_history):
         return []
     s.last_reported = digest
     seen = set(s.seen.get(previous_turn_id, []))
-    fresh = [v for v in _check(assistant_text, user_text) if report.key(v) not in seen]
+    fresh = [v for v in _check(assistant_text, user_text, final) if report.key(v) not in seen]
     return report.previous_report(fresh) if fresh else []
 
 
