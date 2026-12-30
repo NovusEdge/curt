@@ -38,6 +38,7 @@ const DIRECTIVE = {
   word: 'Word choice',
   phrase: 'Construction',
   structure: 'Passage structure',
+  shape: 'Readability',
   verbosity: 'Length',
   ambiguous: 'Context-dependent wording',
   default: 'Editorial note',
@@ -282,7 +283,7 @@ function report(data) {
   // Sycophancy first. Truncation used to drop it behind a word-list hit, and it
   // is the finding the model most needs to see.
   const rank = {
-    sycophancy: 0, verbosity: 1, phrase: 2, structure: 3, word: 4, ambiguous: 5,
+    sycophancy: 0, verbosity: 1, phrase: 2, structure: 3, shape: 4, word: 5, ambiguous: 6,
   };
   const ordered = [...violations].sort(
     (a, b) => (rank[a.kind] ?? 9) - (rank[b.kind] ?? 9)
