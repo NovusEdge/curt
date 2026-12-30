@@ -28,10 +28,10 @@ python3 tools/ast_check.py src/
 
 `lint.py --code` reads comments in Python, JavaScript, TypeScript, Go, Rust, Java and a dozen more, blanking string literals first so a url does not read as a comment. It flags narrator comments, step numbering, deferral text, hedging, placeholder prose, vacuous code (`if True`, `x == x`), and test smells (`assert True`, asserting on a mock).
 
-`ast_check.py` catches what a regex cannot: a comment whose words all come from the statement below it, two variables holding the same value, `except: pass`, and `if/else` returning `True`/`False`. Python needs nothing installed. The other languages need tree-sitter, and the tool names the files it skipped without it:
+`ast_check.py` catches what a regex cannot: a comment whose words all come from the statement below it, two variables holding the same value, `except: pass`, and `if/else` returning `True`/`False`. Python needs nothing installed. The other languages need tree-sitter, and the tool names the files it skipped without it. With `--check`, a skipped file fails the run.
 
 ```bash
-pip install tree-sitter tree-sitter-language-pack
+pip install tree-sitter 'tree-sitter-language-pack<2'
 ```
 
 ## Pre-commit hook

@@ -21,6 +21,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A turn opened by another session's message, or by an image alone, is no longer joined to the turn before it.
 - A prompt queued during a turn no longer brings the turn's findings back.
 - A subagent's file write no longer receives the main session's finding.
+- `ast_check.py --check` now fails when it skips a file for want of a parser. It passed before, and `tree-sitter-language-pack` 2.x made CI skip every non-Python file.
 
 ## [0.8.3]
 

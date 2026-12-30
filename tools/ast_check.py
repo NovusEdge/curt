@@ -473,13 +473,14 @@ def main():
         if skipped:
             print(
                 f"\n{len(skipped)} non-Python file(s) skipped. For those languages:\n"
-                "  pip install tree-sitter tree-sitter-language-pack",
+                "  pip install tree-sitter 'tree-sitter-language-pack<2'",
                 file=sys.stderr,
             )
         if not findings:
             print("No findings.")
 
-    if findings and check_mode:
+    # A skipped file was not checked, so --check must not pass it.
+    if check_mode and (findings or skipped):
         sys.exit(1)
 
 

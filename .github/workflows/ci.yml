@@ -51,7 +51,8 @@ jobs:
           }
 
       - name: install tree-sitter for the JS ast check
-        run: pip install tree-sitter tree-sitter-language-pack
+        # 2.x dropped get_parser, which ast_check imports.
+        run: pip install tree-sitter 'tree-sitter-language-pack<2'
 
       # With tree-sitter present, ast_check parses the hooks JavaScript too.
       - name: ast check own source
