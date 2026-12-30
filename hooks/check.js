@@ -37,14 +37,18 @@ function inflect(word) {
   return `${word}(?:s|es|ed|ing|ly)?`;
 }
 
-// Returns every assistant text in the last turn, the uuid of its final message,
-// and the user prompt that opened the turn.
+// Returns every assistant text in the last turn, the text and uuid of its final
+// message, and the user prompt that opened the turn.
 //
 // One turn spans many assistant entries: Claude Code writes a new entry per text
 // block, so prose written before a tool call sits several entries back. Reading
 // only the final entry left most of a tool-using turn unchecked.
-function lastTurn(transcriptPath) {
-  const out = { assistant: null, uuid: null, user: null };
+//
+// With no text after the newest prompt, the walk goes on to the turn before it,
+// which is what UserPromptSubmit reports. Mid-turn passes currentOnly, because
+// that turn has already been reported.
+function lastTurn(transcriptPath, { currentOnly = false } = {}) {
+  const out = { assistant: null, final: null, uuid: null, user: null };
   if (!transcriptPath || !fs.existsSync(transcriptPath)) return out;
 
   const lines = readTail(transcriptPath).trim().split('\n');
@@ -58,16 +62,17 @@ function lastTurn(transcriptPath) {
     }
     if (entry.isMeta || isToolResult(entry)) continue;
     const text = textOf(entry);
-    if (!text) continue;
-    if (entry.type === 'assistant') {
-      if (!out.uuid) out.uuid = entry.uuid || null;
-      texts.unshift(text);
-    } else if (entry.type === 'user' && texts.length) {
+    // Ahead of the empty-text skip: an image-only prompt still opens a turn.
+    if (entry.type === 'user' && (currentOnly || (text && texts.length))) {
       out.user = text;
       break;
     }
+    if (!text || entry.type !== 'assistant') continue;
+    if (!out.uuid) out.uuid = entry.uuid || null;
+    texts.unshift(text);
   }
   out.assistant = texts.join('\n\n') || null;
+  out.final = texts[texts.length - 1] || null;
   return out;
 }
 

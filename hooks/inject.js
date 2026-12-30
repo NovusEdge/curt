@@ -11,7 +11,6 @@
 // on disk by now, and it restates a one-line reminder every REMIND_EVERY
 // prompts, because a rule stated once at turn 1 stops steering by turn 40.
 
-const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -20,6 +19,8 @@ const { check, lastTurn } = require('./check.js');
 const REMIND_EVERY = Number(process.env.ANTI_SLOP_REMIND_EVERY || 9);
 const MAX_REPORTED = 8;
 const RULES_DIR = path.join(__dirname, 'rules');
+// hooks.json matches these plus Bash, which only routes the commit rules.
+const WRITE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 const CODE_EXT = new Set([
   '.py', '.js', '.jsx', '.ts', '.tsx', '.go', '.rs', '.java', '.kt', '.c',
   '.h', '.cc', '.cpp', '.cs', '.php', '.swift', '.scala', '.rb', '.sh',
@@ -78,7 +79,7 @@ function ruleTargetFor(data) {
   if (data.tool_name === 'Bash' && /\bgit\b[^\n]*\bcommit\b/.test(input.command || '')) {
     return 'commit';
   }
-  if (['Write', 'Edit', 'MultiEdit', 'NotebookEdit'].includes(data.tool_name)) {
+  if (WRITE_TOOLS.has(data.tool_name)) {
     const file = input.file_path || input.notebook_path || '';
     const base = path.basename(file);
     if (base === 'COMMIT_EDITMSG' || base === 'MERGE_MSG' || base === 'TAG_EDITMSG') {
@@ -198,9 +199,10 @@ module.exports = { ruleTargetFor, readRuleFile, fileOpReason };
 // of a turn arrives after the last tool call, so UserPromptSubmit still has work.
 //
 // Two jobs. First, route a context rule file in: the tool that just ran picks
-// code, prose, or commit, and each target injects once per session. Second, lint
-// the prose written so far. Soft findings stay out; length is not measurable on
-// half a turn.
+// code, prose, or commit, and each target injects once per session. Second, after
+// a file write, lint the prose written since the current prompt. Linting after
+// every tool call produced too many notes to be read. Soft findings stay out;
+// length and shape cannot be judged on half a turn.
 function midTurn(data) {
   const state = loadState(data.session_id);
   const injected = state.injected || [];
@@ -215,19 +217,17 @@ function midTurn(data) {
     }
   }
 
-  const turn = lastTurn(data.transcript_path);
-  let turnKey = state.turnKey;
   let seen = state.seen || [];
-  if (turn.assistant) {
-    turnKey = turnId(turn);
-    const priorSeen = turnKey && state.turnKey === turnKey ? state.seen || [] : [];
+  const turn = WRITE_TOOLS.has(data.tool_name)
+    ? lastTurn(data.transcript_path, { currentOnly: true })
+    : null;
+  if (turn?.assistant) {
     const fresh = check(turn.assistant, turn.user)
       .filter(v => !v.soft)
-      .filter(v => !priorSeen.includes(key(v)));
-    seen = priorSeen;
+      .filter(v => !seen.includes(key(v)));
     if (fresh.length) {
       const shown = fresh.slice(0, MAX_REPORTED);
-      seen = [...priorSeen, ...shown.map(key)].slice(-40);
+      seen = [...seen, ...shown.map(key)].slice(-200);
       blocks.push(
         [
           'CURT: possible editorial issues in prose earlier in this turn:',
@@ -241,7 +241,7 @@ function midTurn(data) {
   }
 
   if (!blocks.length) return;
-  saveState(data.session_id, { ...state, turnKey, seen, injected });
+  saveState(data.session_id, { ...state, seen, injected });
 
   process.stdout.write(
     JSON.stringify({
@@ -255,25 +255,25 @@ function midTurn(data) {
 
 const key = v => `${v.kind}:${v.match}:${v.sentence}`;
 
-// Both hooks derive the turn from the same walk, so the opening user prompt is
-// the one identifier they agree on. prompt_id identifies the prompt that just
-// arrived at UserPromptSubmit, and the turn on disk carries an older one.
-const turnId = turn =>
-  turn.user ? crypto.createHash('sha1').update(turn.user).digest('hex').slice(0, 12) : null;
-
 function report(data) {
   const state = loadState(data.session_id);
+  // `seen` covers one turn and this prompt ends it, so it is cleared here. Do not
+  // key it on the turn's opening prompt instead: a long turn pushes that prompt
+  // out of the transcript tail, and every tool call then repeats the findings.
+  const seen = state.seen || [];
   const turn = lastTurn(data.transcript_path);
-  if (!turn.assistant) return [];
   // Each turn is reported once. Without this the same text repeats every prompt.
-  if (turn.uuid && turn.uuid === state.lastUuid) return [];
-  saveState(data.session_id, { ...state, lastUuid: turn.uuid });
+  const isUnreported = turn.assistant && !(turn.uuid && turn.uuid === state.lastUuid);
+  saveState(data.session_id, {
+    ...state,
+    seen: [],
+    lastUuid: isUnreported ? turn.uuid : state.lastUuid,
+  });
+  if (!isUnreported) return [];
 
   // A finding the PostToolUse hook already delivered stays out. The model acted
   // on it mid-turn; a repeat reads as a second offence.
-  const turnKey = turnId(turn);
-  const seen = turnKey && state.turnKey === turnKey ? state.seen || [] : [];
-  const violations = check(turn.assistant, turn.user).filter(v => !seen.includes(key(v)));
+  const violations = check(turn.assistant, turn.user, turn.final).filter(v => !seen.includes(key(v)));
   if (!violations.length) return [];
 
   // Grouped under a named directive per kind. A flat "anti-slop found 3

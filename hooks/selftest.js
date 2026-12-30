@@ -194,13 +194,16 @@ assert.ok(!found[0].sentence.includes('lock is fine'), 'sentence split failed');
     file,
     [line('user', 'fix the parser'), line('assistant', 'We leverage the cache first.')].join('\n')
   );
-  const run = event =>
+  const run = (event, tool = 'Write') =>
     execFileSync(process.execPath, [path.join(__dirname, 'inject.js')], {
-      input: JSON.stringify({ hook_event_name: event, session_id: session, transcript_path: file }),
+      input: JSON.stringify({ hook_event_name: event, session_id: session, transcript_path: file, tool_name: tool }),
       encoding: 'utf8',
     });
 
+  try { fs.unlinkSync(state); } catch { /* never written */ }
   try {
+    assert.strictEqual(run('PostToolUse', 'Read'), '', 'a read ran the prose lint');
+    assert.strictEqual(run('PostToolUse', 'Bash'), '', 'a shell call ran the prose lint');
     const first = JSON.parse(run('PostToolUse'));
     assert.strictEqual(first.hookSpecificOutput.hookEventName, 'PostToolUse');
     assert.match(first.hookSpecificOutput.additionalContext, /leverage/, 'mid-turn finding missed');
@@ -212,6 +215,57 @@ assert.ok(!found[0].sentence.includes('lock is fine'), 'sentence split failed');
   } finally {
     fs.unlinkSync(file);
     try { fs.unlinkSync(state); } catch { /* never written */ }
+  }
+}
+
+// Mid-turn lint over a turn boundary. Both cases shipped: the previous reply's
+// finding came back after the next prompt, and came back again on each tool call
+// once the transcript tail no longer reached the prompt that keyed it.
+{
+  const { execFileSync } = require('child_process');
+  const file = path.join(os.tmpdir(), 'anti-slop-selftest-turn.jsonl');
+  const session = 'selftest-turn';
+  const state = path.join(os.tmpdir(), `anti-slop-${session}.json`);
+  const line = (type, content, extra = {}) =>
+    JSON.stringify({ type, uuid: `u-${JSON.stringify(content).slice(0, 40)}`, message: { content }, ...extra });
+  const say = text => line('assistant', [{ type: 'text', text }]);
+  const toolUse = line('assistant', [{ type: 'tool_use', id: 't1', name: 'Write', input: {} }]);
+  const toolResult = size =>
+    line('user', [{ type: 'tool_result', tool_use_id: 't1', content: 'x'.repeat(size) }], { toolUseResult: 'ok' });
+  const run = event =>
+    execFileSync(process.execPath, [path.join(__dirname, 'inject.js')], {
+      input: JSON.stringify({ hook_event_name: event, session_id: session, transcript_path: file, tool_name: 'Write' }),
+      encoding: 'utf8',
+    });
+  const write = lines => fs.writeFileSync(file, lines.join('\n'));
+  const reset = () => { try { fs.unlinkSync(state); } catch { /* never written */ } };
+
+  try {
+    const previous = [
+      line('user', 'compare the two stores'),
+      say('- **Speed** a\n- **Cost** b\n- **Risk** c'),
+    ];
+    reset();
+    write(previous);
+    assert.match(run('UserPromptSubmit'), /bold phrase/, 'previous reply not reported');
+    write([...previous, line('user', 'go ahead'), toolUse, toolResult(2)]);
+    assert.strictEqual(run('PostToolUse'), '', 'previous turn linted mid-turn');
+    write([...previous, line('user', [{ type: 'image' }]), toolUse, toolResult(2)]);
+    assert.strictEqual(run('PostToolUse'), '', 'an image-only prompt did not end the turn');
+
+    // The opening prompt sits further back than the 256KB tail.
+    reset();
+    write([line('user', 'fix the parser'), toolResult(300 * 1024), say('We leverage the cache.'), toolUse, toolResult(2)]);
+    assert.match(run('PostToolUse'), /leverage/, 'finding missed in a long turn');
+    assert.strictEqual(run('PostToolUse'), '', 'finding repeated in a long turn');
+    assert.ok(!/leverage/.test(run('UserPromptSubmit')), 'long-turn finding reported twice');
+
+    // "Once per turn": the next turn may report the same words again.
+    write([line('user', 'again'), say('We leverage the cache.'), toolUse, toolResult(2)]);
+    assert.match(run('PostToolUse'), /leverage/, 'the next turn stayed muted');
+  } finally {
+    fs.unlinkSync(file);
+    reset();
   }
 }
 
