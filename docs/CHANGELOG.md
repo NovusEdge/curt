@@ -2,11 +2,11 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.10.0]
 
 ### Added
 
-- A soft "bare recommendation" note when a reply picks among named options without both a reason and a comparison table near it.
+- A soft "bare recommendation" note when a reply picks among named options without both a reason and a comparison table near it. A single next step, a conditional plan ("I'd hold until..."), quoted text, code and table cells do not trigger it.
 
 ## [0.9.0]
 
