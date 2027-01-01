@@ -5,12 +5,16 @@
   "shape_limits": { "paragraphWords": 70, "sentenceWords": 35, "blockLines": 6, "maxReported": 4, "yesNoWords": 25 },
   "_recommendation_comment": "A pick, and the words that count as its reason. `I'd` takes a listed verb, because `I'd need to` and `I'd already run` recommend nothing. `to recommend` and `can't recommend` are left out. `so far`, `and so on`, `if so` and `or so` give no reason.",
   "recommendation_markers": [
-    "\\bI'd (?:(?:also|just|still|probably|rather|instead) )?(?:go (?:with|for)|use|pick|choose|take|keep|stick|stay|ship|merge|drop|switch|move|start|add|remove|delete|split|replace|rewrite|cut|skip|wait|hold|leave|do|make|try|run|put|default to|avoid|prefer|lean|suggest|recommend)\\b",
+    "\\bI'd (?:(?:also|just|still|probably|rather|instead) )?(?:go (?:with|for)|use|pick|choose|take|keep|stick|stay|ship|merge|drop|switch|move|start|add|remove|delete|split|replace|rewrite|cut|skip|leave|do|make|try|run|put|default to|avoid|prefer|lean|suggest|recommend)\\b",
     "(?<!\\b(?:to|not|can|can't|couldn't) )\\brecommends?\\b",
     "(^|[.!?] )(\\*\\*)?(my )?recommend(ation|ed)(\\*\\*)?:",
     "\\bmy (pick|vote|choice|recommendation|suggestion)\\b",
     "\\bthe best (option|choice|bet)\\b",
     "\\bI (?:would )?(suggest|lean)\\b"
+  ],
+  "_plan_comment": "A conditional plan is not a pick among options: `I'd merge it once CI passes`. Choosing verbs stay picks. `hold` and `wait` are off the recommendation verb list for the same reason.",
+  "plan_markers": [
+    "\\bI'd (?!(?:\\w+ )?(?:go|pick|choose|take|use|prefer|lean|suggest|recommend)\\b)[^.;!?]*\\b(until|once)\\b"
   ],
   "reason_markers": [
     "\\b(because|since)\\b",

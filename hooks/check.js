@@ -208,7 +208,7 @@ function opensInProse(raw) {
 
 const TABLE_ROW = /^\s*\|.*\||^\s*\|?[ \t]*:?-+:?[ \t]*\|/m;
 
-// The first recommendation with neither a reason nor a table near it, or null.
+// The first recommendation that lacks a reason or a table near it, or null.
 // "Near" is counted in blank-line blocks, headings aside: a reason may sit one
 // block from its pick and a table two, since a lead-in often separates them.
 function unsupportedPick(prose) {
@@ -225,11 +225,17 @@ function unsupportedPick(prose) {
   const near = (i, reach) => blocks.slice(Math.max(0, i - reach), i + reach + 1).join('\n\n');
   for (const [i, block] of blocks.entries()) {
     const pick = sentences(block).find(
-      s => !s.endsWith('?') && anyMatch(P.recommendation_markers, s)
+      s =>
+        !s.endsWith('?') &&
+        anyMatch(P.recommendation_markers, s) &&
+        !anyMatch(P.plan_markers, s)
     );
     if (!pick) continue;
-    if (TABLE_ROW.test(near(i, 2)) || anyMatch(P.reason_markers, near(i, 1))) continue;
-    return pick;
+    const missing = [
+      !anyMatch(P.reason_markers, near(i, 1)) && 'no reason',
+      !TABLE_ROW.test(near(i, 2)) && 'no comparison table',
+    ].filter(Boolean);
+    if (missing.length) return { sentence: pick, missing: missing.join(' and ') };
   }
   return null;
 }
@@ -260,7 +266,7 @@ function shape(prose, closing, closingRaw) {
   // Ahead of the layout findings, so maxReported never drops it. Only the closing
   // message: "I'd start with the config" before a tool call is a plan.
   const pick = unsupportedPick(closing);
-  if (pick) add('bare recommendation', 'no reason or comparison table near it', pick);
+  if (pick) add('bare recommendation', `pick with ${pick.missing}`, pick.sentence);
 
   const lines = prose.split('\n');
   for (const line of lines) {
