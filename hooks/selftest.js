@@ -176,6 +176,76 @@ assert.ok(!hit('The runner polls /health until the version matches.'), 'plain re
 
   const many = Array.from({ length: 6 }, (_, i) => `Case ${i} ${sentence(36)}`).join('\n\n');
   assert.strictEqual(rules(many).length, 4, 'per-reply cap ignored');
+  assert.strictEqual(rules(`${many}\n\nI'd use SQLite over Redis.`)[0], 'bare recommendation', 'cap dropped the pick');
+
+  const notes = text =>
+    check(text).filter(v => v.match.startsWith('bare recommendation')).map(v => v.match.split(': ')[1]);
+  const noReason = ['pick with no reason'];
+  const noTable = ['pick with no comparison table'];
+  const neither = ['pick with no reason and no comparison table'];
+  const table = '| store | setup |\n|---|---|\n| SQLite | none |';
+  const filler = 'The queue drains.';
+  const pick = "I'd use SQLite over Postgres, because one process writes.";
+  const short = "I'd use SQLite over Postgres.";
+  assert.deepStrictEqual(notes(short), neither);
+  assert.deepStrictEqual(notes(pick), noTable);
+  assert.deepStrictEqual(notes(`${short}\n\n${table}`), noReason);
+  assert.deepStrictEqual(notes(`${pick}\n\n${table}`), []);
+  // A single next step has nothing to compare.
+  for (const step of [
+    "I'd do the handoff anyway.",
+    "Yes, I'd merge it.",
+    'Opus recommends SQLite.',
+    "I'd leave it over the weekend.",
+    "I'd cut it over the next release.",
+    "Changed:\n\n- the lock\n- the retry\n\nI'd merge it.",
+    "- The lock is fixed.\n- I'd add a test for the retry.",
+    "I'd run it over SSH.",
+    "I'd do a pass over the whole file.",
+    'The CLI takes three options.\n\nI\'d add a test for the retry.',
+    "Set `FOO` or `BAR` in the env.\n\nI'd merge it.",
+    `${table}\n\nI'd merge it.`,
+    '| store | note |\n|---|---|\n| SQLite | My pick over Postgres |',
+    'I recommend holding the merge until CI passes rather than now.',
+    "~~~\nI recommend SQLite over Postgres.\n~~~",
+  ]) {
+    assert.deepStrictEqual(notes(step), [], `a next step read as a choice: ${step}`);
+  }
+  // Each way a reply names what it chose from.
+  for (const choice of [
+    "I'd use SQLite rather than Postgres.",
+    "I'd use SQLite instead.",
+    'Opus recommends SQLite vs Postgres.',
+    "I'd pick the second.",
+    "I'd go with option B.",
+    'There are two options here. I recommend SQLite.',
+    "Either SQLite or Postgres works. I'd use SQLite.",
+    "(a) keeps history, (d) drops it.\n\nI'd do D.",
+    "- SQLite\n- Postgres\n\nI'd pick SQLite.",
+    '1. **Swap at save points** (my recommendation).\n2. Swap anywhere.',
+  ]) {
+    assert.deepStrictEqual(notes(choice), neither, `a choice missed: ${choice}`);
+  }
+  assert.deepStrictEqual(notes('Do you want me to recommend one option?'), [], 'an offer flagged');
+  assert.deepStrictEqual(notes("I'd merge it once CI passes rather than now."), [], 'a conditional plan read as a pick');
+  // A table counts two blocks away on either side, and no further.
+  assert.deepStrictEqual(notes(`${table}\n\n## Pick\n\n${filler}\n\n${pick}`), []);
+  assert.deepStrictEqual(notes(`${table}\n\n${filler}\n\n${filler}\n\n${pick}`), noTable);
+  // A reason can be unmarked: a clause of the pick, or what follows it.
+  for (const reasoned of [
+    "I'd use SQLite over Postgres: one process writes.",
+    "I'd use SQLite over Postgres (one writer).",
+    "I'd use SQLite over Postgres, which needs no server.",
+    "I'd use SQLite over Postgres, as only one process writes.",
+    `${short} Only one process writes.`,
+    `${short}\n\nSQLite needs no server.`,
+  ]) {
+    assert.deepStrictEqual(notes(reasoned), noTable, `reason missed: ${reasoned}`);
+  }
+  assert.deepStrictEqual(notes(`${table}\n\n${short}\n\nWant that?`), noReason, 'a question read as a reason');
+  assert.deepStrictEqual(notes(`${table}\n\nMy pick over Postgres so far.`), noReason, '"so far" read as a reason');
+  // A plan stated before a tool call is not the reply's recommendation.
+  assert.deepStrictEqual(rules("I'd start with the config.\n\nThe port is 8080.", 'The port is 8080.'), []);
 }
 
 // The closing message reaches the buried-lead check through the hook, and shape

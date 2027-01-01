@@ -25,6 +25,7 @@ listed under "Readability" at the next prompt and never mid-turn.
 | Finding | Reported when |
 |---|---|
 | buried lead | the turn's last message opens with an intent phrase such as "Let me" or "Based on" |
+| bare recommendation | the turn's last message picks among options it names ("I'd use A over B") without both a reason and a table near it; the note says which is missing |
 | long list item | one item is over 70 words |
 | long sentence | a sentence is over 35 words |
 | prose table | three or more `Label: value` lines in a row |
@@ -35,6 +36,20 @@ Headings, list items, table rows and fenced code break a paragraph or block. A
 code span counts as one word. At most 4 shape findings are reported per reply.
 The limits are `shape_limits` in `patterns.json`, and removing `shape` from
 `hook_confidence` turns the checks off. There is no per-project override.
+
+A recommendation needs both a reason and a table within two blocks. The reason is
+a word such as "because" within one block, a colon, parenthesis or "which" clause
+in the pick's sentence, or any sentence after the pick that is not a question.
+
+A single next step is not a recommendation. The reply has to name what the pick
+was chosen from. In the pick's own sentence: "over Postgres" (a capitalised or
+code name), "instead", "rather than", "vs", "the second", "I'd do D". Around it,
+for a pick that chooses ("pick", "use", "recommend"): "options", "either A or B",
+a table or a list.
+
+A conditional plan is not a pick: "I'd hold", "I'd wait", or "I recommend holding
+it until". Picks in table cells, quoted text and code are skipped. The words are
+the `_markers` sets in `patterns.json`.
 
 A reply over 250 words also gets a length note, unless it has a heading or a
 table row.
