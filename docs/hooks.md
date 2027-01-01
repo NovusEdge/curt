@@ -25,7 +25,7 @@ listed under "Readability" at the next prompt and never mid-turn.
 | Finding | Reported when |
 |---|---|
 | buried lead | the turn's last message opens with an intent phrase such as "Let me" or "Based on" |
-| bare recommendation | the turn's last message makes a pick ("I'd use", "my pick", "recommends") without both a reason and a table near it; the note says which is missing |
+| bare recommendation | the turn's last message picks among options it names ("I'd use A over B") without both a reason and a table near it; the note says which is missing |
 | long list item | one item is over 70 words |
 | long sentence | a sentence is over 35 words |
 | prose table | three or more `Label: value` lines in a row |
@@ -39,10 +39,14 @@ The limits are `shape_limits` in `patterns.json`, and removing `shape` from
 
 For a bare recommendation, a reason ("because", "since", "so", "the reason")
 counts within one block of the pick and a table within two. Both are required.
+A single next step is not a recommendation. The reply has to name what the pick
+was chosen from: "over", "instead", "rather than", "vs", "option B", "the
+second", "either A or B", a table, or a list the pick chooses from ("I'd pick",
+"my recommendation").
 A conditional plan is not a pick: "I'd hold", "I'd wait", or a non-choosing verb
-followed by "until" or "once". A yes/no answer of 25 words or fewer that names no
-alternative is exempt. Quoted text and code are skipped. The words are
-`recommendation_markers`, `plan_markers` and `reason_markers` in `patterns.json`.
+followed by "until" or "once". Quoted text and code are skipped. The words are the
+`recommendation_markers`, `plan_markers`, `choice_markers`, `option_markers`,
+`choosing_markers` and `reason_markers` sets in `patterns.json`.
 
 A reply over 250 words also gets a length note, unless it has a heading or a
 table row.

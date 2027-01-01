@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- A soft "bare recommendation" note when a reply makes a pick without both a reason and a comparison table near it.
+- A soft "bare recommendation" note when a reply picks among named options without both a reason and a comparison table near it.
 
 ## [0.9.0]
 

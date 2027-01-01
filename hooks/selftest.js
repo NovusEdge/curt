@@ -176,7 +176,7 @@ assert.ok(!hit('The runner polls /health until the version matches.'), 'plain re
 
   const many = Array.from({ length: 6 }, (_, i) => `Case ${i} ${sentence(36)}`).join('\n\n');
   assert.strictEqual(rules(many).length, 4, 'per-reply cap ignored');
-  assert.strictEqual(rules(`${many}\n\nI'd use SQLite.`)[0], 'bare recommendation', 'cap dropped the pick');
+  assert.strictEqual(rules(`${many}\n\nI'd use SQLite over Redis.`)[0], 'bare recommendation', 'cap dropped the pick');
 
   const notes = text =>
     check(text).filter(v => v.match.startsWith('bare recommendation')).map(v => v.match.split(': ')[1]);
@@ -185,33 +185,48 @@ assert.ok(!hit('The runner polls /health until the version matches.'), 'plain re
   const neither = ['pick with no reason and no comparison table'];
   const table = '| store | setup |\n|---|---|\n| SQLite | none |';
   const filler = 'The queue drains.';
-  const pick = "I'd use SQLite, because one process writes.";
-  assert.deepStrictEqual(notes("I'd use SQLite."), neither);
+  const pick = "I'd use SQLite over Postgres, because one process writes.";
+  const short = "I'd use SQLite over Postgres.";
+  assert.deepStrictEqual(notes(short), neither);
   assert.deepStrictEqual(notes(pick), noTable);
-  assert.deepStrictEqual(notes(`I'd use SQLite.\n\n${table}`), noReason);
+  assert.deepStrictEqual(notes(`${short}\n\n${table}`), noReason);
   assert.deepStrictEqual(notes(`${pick}\n\n${table}`), []);
-  assert.deepStrictEqual(notes('Opus recommends SQLite.'), neither, 'a relayed pick missed');
-  assert.deepStrictEqual(notes("I'd need the logs first."), [], 'a non-pick flagged');
-  assert.deepStrictEqual(notes('Do you want me to recommend one?'), [], 'an offer flagged');
-  for (const plan of [
-    "I'd hold the merge until the check finishes.",
-    "I'd wait for the nightly run.",
-    "I'd merge it once CI passes.",
+  // A single next step has nothing to compare.
+  for (const step of [
+    "I'd do the handoff anyway.",
+    "Yes, I'd merge it.",
+    'Opus recommends SQLite.',
+    "I'd leave it over the weekend.",
+    "I'd cut it over the next release.",
+    "Changed:\n\n- the lock\n- the retry\n\nI'd merge it.",
+    "- The lock is fixed.\n- I'd add a test for the retry.",
   ]) {
-    assert.deepStrictEqual(notes(plan), [], `a conditional plan read as a pick: ${plan}`);
+    assert.deepStrictEqual(notes(step), [], `a next step read as a choice: ${step}`);
   }
-  assert.deepStrictEqual(notes("I'd pick SQLite until a second writer appears."), neither);
+  // Each way a reply names what it chose from.
+  for (const choice of [
+    "I'd use SQLite rather than Postgres.",
+    "I'd use SQLite instead.",
+    'Opus recommends SQLite vs Postgres.',
+    "I'd pick the second.",
+    "I'd go with option B.",
+    'There are two options here. I recommend SQLite.',
+    "Either SQLite or Postgres works. I'd use SQLite.",
+    "`uv` or `pip` both work. I'd use `uv`.",
+    "- SQLite\n- Postgres\n\nI'd pick SQLite.",
+    '1. **Swap at save points** (my recommendation).\n2. Swap anywhere.',
+  ]) {
+    assert.deepStrictEqual(notes(choice), neither, `a choice missed: ${choice}`);
+  }
+  assert.deepStrictEqual(notes('Do you want me to recommend one option?'), [], 'an offer flagged');
+  assert.deepStrictEqual(notes("I'd merge it once CI passes rather than now."), [], 'a conditional plan read as a pick');
   // A table counts two blocks away on either side, and no further.
   assert.deepStrictEqual(notes(`${table}\n\n## Pick\n\n${filler}\n\n${pick}`), []);
   assert.deepStrictEqual(notes(`${table}\n\n${filler}\n\n${filler}\n\n${pick}`), noTable);
   // A reason counts one block away.
-  assert.deepStrictEqual(notes(`${table}\n\nI'd use SQLite.\n\nThe reason: one writer.`), []);
-  assert.deepStrictEqual(notes(`${table}\n\nI'd use SQLite.\n\n${filler}\n\nThat is because of one writer.`), noReason);
-  assert.deepStrictEqual(notes(`${table}\n\nI'd use SQLite. Nothing has failed so far.`), noReason, '"so far" read as a reason');
-  // The yes/no exemption ends where an alternative or a long answer begins.
-  assert.deepStrictEqual(notes("Yes, I'd merge it."), []);
-  assert.deepStrictEqual(notes("No, I'd use SQLite instead."), neither);
-  assert.deepStrictEqual(notes(`Yes, I'd merge it. ${'The queue drains. '.repeat(8)}`), neither);
+  assert.deepStrictEqual(notes(`${table}\n\n${short}\n\nThe reason: one writer.`), []);
+  assert.deepStrictEqual(notes(`${table}\n\n${short}\n\n${filler}\n\nThat is because of one writer.`), noReason);
+  assert.deepStrictEqual(notes(`${table}\n\n${short} Nothing has failed so far.`), noReason, '"so far" read as a reason');
   // A plan stated before a tool call is not the reply's recommendation.
   assert.deepStrictEqual(rules("I'd start with the config.\n\nThe port is 8080.", 'The port is 8080.'), []);
 }

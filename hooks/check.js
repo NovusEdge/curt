@@ -208,17 +208,22 @@ function opensInProse(raw) {
 
 const TABLE_ROW = /^\s*\|.*\||^\s*\|?[ \t]*:?-+:?[ \t]*\|/m;
 
-// The first recommendation that lacks a reason or a table near it, or null.
-// "Near" is counted in blank-line blocks, headings aside: a reason may sit one
-// block from its pick and a table two, since a lead-in often separates them.
-function unsupportedPick(prose) {
-  // A bare answer to a yes/no question has no options to compare.
-  const isYesNo =
-    /^\s*(yes|no|yep|nope)\b/i.test(prose) &&
-    wordCount(prose) <= P.shape_limits.yesNoWords &&
-    !/\b(or|instead|over|either|than|vs|options?|alternatives?)\b/i.test(prose);
-  if (isYesNo) return null;
+// Whether the reply names what the pick was chosen from. Without that the pick is
+// a next step, and there is nothing to put in a table.
+function choosesAmongOptions(pick, context) {
+  if (TABLE_ROW.test(context)) return true;
+  if (anyMatch(P.choice_markers, pick) || anyMatch(P.option_markers, context)) return true;
+  // A list is an option list only when the pick chooses from it; most lists in a
+  // reply hold changes or steps, and "I'd add a test" inside one picks nothing.
+  const items = context.split('\n').filter(l => LIST_ITEM.test(l));
+  return items.length >= 2 && anyMatch(P.choosing_markers, pick);
+}
 
+// The first pick among named options that lacks a reason or a table, or null.
+// "Near" is counted in blank-line blocks, headings aside: a reason may sit one
+// block from its pick, and options and their table two, since a lead-in often
+// separates them.
+function unsupportedPick(prose) {
   const blocks = prose
     .split(/\n\s*\n/)
     .filter(b => !/^\s*#{1,6} [^\n]*$/.test(b));
@@ -228,7 +233,8 @@ function unsupportedPick(prose) {
       s =>
         !s.endsWith('?') &&
         anyMatch(P.recommendation_markers, s) &&
-        !anyMatch(P.plan_markers, s)
+        !anyMatch(P.plan_markers, s) &&
+        choosesAmongOptions(s, near(i, 2))
     );
     if (!pick) continue;
     const missing = [
