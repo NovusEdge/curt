@@ -206,6 +206,34 @@ function opensInProse(raw) {
   return Boolean(first) && !isStructural(first) && !/^\s*(```|~~~|>)/.test(first);
 }
 
+const TABLE_ROW = /^\s*\|.*\||^\s*\|?[ \t]*:?-+:?[ \t]*\|/m;
+
+// The first recommendation with neither a reason nor a table near it, or null.
+// "Near" is counted in blank-line blocks, headings aside: a reason may sit one
+// block from its pick and a table two, since a lead-in often separates them.
+function unsupportedPick(prose) {
+  // A bare answer to a yes/no question has no options to compare.
+  const isYesNo =
+    /^\s*(yes|no|yep|nope)\b/i.test(prose) &&
+    wordCount(prose) <= P.shape_limits.yesNoWords &&
+    !/\b(or|instead|over|either|than|vs|options?|alternatives?)\b/i.test(prose);
+  if (isYesNo) return null;
+
+  const blocks = prose
+    .split(/\n\s*\n/)
+    .filter(b => !/^\s*#{1,6} [^\n]*$/.test(b));
+  const near = (i, reach) => blocks.slice(Math.max(0, i - reach), i + reach + 1).join('\n\n');
+  for (const [i, block] of blocks.entries()) {
+    const pick = sentences(block).find(
+      s => !s.endsWith('?') && anyMatch(P.recommendation_markers, s)
+    );
+    if (!pick) continue;
+    if (TABLE_ROW.test(near(i, 2)) || anyMatch(P.reason_markers, near(i, 1))) continue;
+    return pick;
+  }
+  return null;
+}
+
 // Paragraph, sentence and block length. `closing` is the turn's last message: a
 // progress line before a tool call may open with what it is about to do.
 function shape(prose, closing, closingRaw) {
@@ -228,6 +256,11 @@ function shape(prose, closing, closingRaw) {
   if (opening && opensInProse(closingRaw) && PREAMBLE.test(opening)) {
     add('buried lead', 'opens with an intent or setup phrase', opening);
   }
+
+  // Ahead of the layout findings, so maxReported never drops it. Only the closing
+  // message: "I'd start with the config" before a tool call is a plan.
+  const pick = unsupportedPick(closing);
+  if (pick) add('bare recommendation', 'no reason or comparison table near it', pick);
 
   const lines = prose.split('\n');
   for (const line of lines) {

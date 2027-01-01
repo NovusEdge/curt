@@ -1,8 +1,24 @@
 {
   "_comment": "hook_confidence marks which sets the Stop hook blocks on. The linter reports every set.",
   "hook_confidence": ["banned_words", "banned_phrases", "sycophancy", "sycophancy_tone", "verbosity", "ambiguous_phrases", "structural", "shape"],
-  "_shape_comment": "Limits for the hook's shape checks on a reply: buried lead, long list item, long sentence, prose table, long paragraph, unbroken block. Findings are soft. maxReported caps them per reply so they do not crowd out the word and phrase findings.",
-  "shape_limits": { "paragraphWords": 70, "sentenceWords": 35, "blockLines": 6, "maxReported": 4 },
+  "_shape_comment": "Limits for the hook's shape checks on a reply: buried lead, bare recommendation, long list item, long sentence, prose table, long paragraph, unbroken block. Findings are soft. maxReported caps them per reply so they do not crowd out the word and phrase findings. yesNoWords is the longest yes/no answer whose pick needs no reason.",
+  "shape_limits": { "paragraphWords": 70, "sentenceWords": 35, "blockLines": 6, "maxReported": 4, "yesNoWords": 25 },
+  "_recommendation_comment": "A pick, and the words that count as its reason. `I'd` takes a listed verb, because `I'd need to` and `I'd already run` recommend nothing. `to recommend` and `can't recommend` are left out. `so far`, `and so on`, `if so` and `or so` give no reason.",
+  "recommendation_markers": [
+    "\\bI'd (?:(?:also|just|still|probably|rather|instead) )?(?:go (?:with|for)|use|pick|choose|take|keep|stick|stay|ship|merge|drop|switch|move|start|add|remove|delete|split|replace|rewrite|cut|skip|wait|hold|leave|do|make|try|run|put|default to|avoid|prefer|lean|suggest|recommend)\\b",
+    "(?<!\\b(?:to|not|can|can't|couldn't) )\\brecommends?\\b",
+    "(^|[.!?] )(\\*\\*)?(my )?recommend(ation|ed)(\\*\\*)?:",
+    "\\bmy (pick|vote|choice|recommendation|suggestion)\\b",
+    "\\bthe best (option|choice|bet)\\b",
+    "\\bI (?:would )?(suggest|lean)\\b"
+  ],
+  "reason_markers": [
+    "\\b(because|since)\\b",
+    "(?<!\\b(?:if|or|and) )\\bso\\b(?! (far|much|many|on)\\b)",
+    "\\b(the|my) reason\\b",
+    "\\b(due to|given that|otherwise)\\b",
+    "(^|\\n)\\W*why\\b"
+  ],
   "_length_comment": "Word count at which the UserPromptSubmit tier notes the length. Never blocks: a report the reader asked for runs as long as it needs. Anthropic hard-capped Claude Code responses at 100 words in April 2026 and reverted it four days later after a 3% eval drop, so this stays a soft nudge, not a cap.",
   "length_warning_words": 250,
 

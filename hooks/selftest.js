@@ -176,6 +176,29 @@ assert.ok(!hit('The runner polls /health until the version matches.'), 'plain re
 
   const many = Array.from({ length: 6 }, (_, i) => `Case ${i} ${sentence(36)}`).join('\n\n');
   assert.strictEqual(rules(many).length, 4, 'per-reply cap ignored');
+  assert.strictEqual(rules(`${many}\n\nI'd use SQLite.`)[0], 'bare recommendation', 'cap dropped the pick');
+
+  const bare = ['bare recommendation'];
+  const table = '| store | setup |\n|---|---|\n| SQLite | none |';
+  const filler = 'The queue drains.';
+  assert.deepStrictEqual(rules("I'd use SQLite."), bare);
+  assert.deepStrictEqual(rules('Opus recommends SQLite.'), bare, 'a relayed pick missed');
+  assert.deepStrictEqual(rules("I'd need the logs first."), [], 'a non-pick flagged');
+  assert.deepStrictEqual(rules('Do you want me to recommend one?'), [], 'an offer flagged');
+  // A table counts two blocks away on either side, and no further.
+  assert.deepStrictEqual(rules(`${table}\n\n## Pick\n\n${filler}\n\nI'd use SQLite.`), []);
+  assert.deepStrictEqual(rules(`I'd use SQLite.\n\n${table}`), []);
+  assert.deepStrictEqual(rules(`${table}\n\n${filler}\n\n${filler}\n\nI'd use SQLite.`), bare);
+  // A reason counts one block away.
+  assert.deepStrictEqual(rules("I'd use SQLite.\n\nThe reason: one writer."), []);
+  assert.deepStrictEqual(rules(`I'd use SQLite.\n\n${filler}\n\nThat is because of one writer.`), bare);
+  assert.deepStrictEqual(rules("I'd use SQLite. Nothing else has failed so far."), bare, '"so far" read as a reason');
+  // The yes/no exemption ends where an alternative or a long answer begins.
+  assert.deepStrictEqual(rules("Yes, I'd merge it."), []);
+  assert.deepStrictEqual(rules("No, I'd use SQLite instead."), bare);
+  assert.deepStrictEqual(rules(`Yes, I'd merge it. ${'The queue drains. '.repeat(8)}`), bare);
+  // A plan stated before a tool call is not the reply's recommendation.
+  assert.deepStrictEqual(rules("I'd start with the config.\n\nThe port is 8080.", 'The port is 8080.'), []);
 }
 
 // The closing message reaches the buried-lead check through the hook, and shape
