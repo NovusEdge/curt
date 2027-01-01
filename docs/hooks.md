@@ -37,16 +37,19 @@ code span counts as one word. At most 4 shape findings are reported per reply.
 The limits are `shape_limits` in `patterns.json`, and removing `shape` from
 `hook_confidence` turns the checks off. There is no per-project override.
 
-For a bare recommendation, a reason ("because", "since", "so", "the reason")
-counts within one block of the pick and a table within two. Both are required.
+A recommendation needs both a reason and a table within two blocks. The reason is
+a word such as "because" within one block, a colon, parenthesis or "which" clause
+in the pick's sentence, or any sentence after the pick that is not a question.
+
 A single next step is not a recommendation. The reply has to name what the pick
-was chosen from: "over", "instead", "rather than", "vs", "option B", "the
-second", "either A or B", a table, or a list the pick chooses from ("I'd pick",
-"my recommendation").
-A conditional plan is not a pick: "I'd hold", "I'd wait", or a non-choosing verb
-followed by "until" or "once". Quoted text and code are skipped. The words are the
-`recommendation_markers`, `plan_markers`, `choice_markers`, `option_markers`,
-`choosing_markers` and `reason_markers` sets in `patterns.json`.
+was chosen from. In the pick's own sentence: "over Postgres" (a capitalised or
+code name), "instead", "rather than", "vs", "the second", "I'd do D". Around it,
+for a pick that chooses ("pick", "use", "recommend"): "options", "either A or B",
+a table or a list.
+
+A conditional plan is not a pick: "I'd hold", "I'd wait", or "I recommend holding
+it until". Picks in table cells, quoted text and code are skipped. The words are
+the `_markers` sets in `patterns.json`.
 
 A reply over 250 words also gets a length note, unless it has a heading or a
 table row.

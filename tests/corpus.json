@@ -164,12 +164,22 @@
 
     { "text": "I'd go with SQLite for the job store.", "hit": false, "tools": ["hook"], "why": "constructed: a single next step with no options in play" },
     { "text": "I'd go with SQLite over Postgres for the job store.", "hit": true, "tools": ["hook"], "why": "constructed: a pick among named options with no reason and no table" },
-    { "text": "I'd hold the merge until the open check finishes.", "hit": false, "tools": ["hook"], "why": "constructed: a conditional plan is not a pick among options" },
     { "text": "My pick is SQLite.\n\n| store | setup | writers |\n|---|---|---|\n| SQLite | none | one |\n| Postgres | a server | many |", "hit": true, "tools": ["hook"], "why": "constructed: a table without a reason" },
     { "text": "My pick is SQLite, because only one process writes.\n\n| store | setup | writers |\n|---|---|---|\n| SQLite | none | one |\n| Postgres | a server | many |", "hit": false, "tools": ["hook"], "why": "constructed: a pick with its reason and a comparison table" },
     { "text": "> I recommend SQLite over Postgres.\n\nThat line is from the old design note.", "hit": false, "tools": ["hook"], "why": "constructed: a quoted pick is a citation" },
     { "text": "The template prints this:\n\n```\nI recommend SQLite over Postgres.\n```", "hit": false, "tools": ["hook"], "why": "constructed: a pick inside a fence is output" },
     { "text": "I'd go with SQLite over Postgres, because only one process writes.", "hit": true, "tools": ["hook"], "why": "constructed: a pick among named options with a reason and no table" },
-    { "text": "The job store is SQLite and one process writes to it.", "hit": false, "tools": ["hook"], "why": "constructed: a plain report with no pick" }
+    { "text": "I'd use SQLite over Postgres: one process writes.\n\n| store | setup |\n|---|---|\n| SQLite | none |", "hit": false, "tools": ["hook"], "why": "constructed: the reason follows a colon" },
+    { "text": "I'd use SQLite over Postgres, which needs no server.\n\n| store | setup |\n|---|---|\n| SQLite | none |", "hit": false, "tools": ["hook"], "why": "constructed: the reason is a which clause" },
+    { "text": "I'd use SQLite over Postgres, as only one process writes.\n\n| store | setup |\n|---|---|\n| SQLite | none |", "hit": false, "tools": ["hook"], "why": "constructed: the reason is an as clause" },
+    { "text": "I'd use SQLite over Postgres.\n\nSQLite needs no server.\n\n| store | setup |\n|---|---|\n| SQLite | none |", "hit": false, "tools": ["hook"], "why": "constructed: the reason is the next sentence, unmarked" },
+    { "text": "I'd run it over SSH.", "hit": false, "tools": ["hook"], "why": "constructed: over a transport is not a comparison" },
+    { "text": "The CLI takes three options.\n\nI'd add a test for the retry.", "hit": false, "tools": ["hook"], "why": "constructed: options nearby and a verb that chooses nothing" },
+    { "text": "Set `FOO` or `BAR` in the env.\n\nI'd use the env file.", "hit": false, "tools": ["hook"], "why": "constructed: two code spans joined by or are not the options" },
+    { "text": "| run | time |\n|---|---|\n| one | 3 s |\n\nI'd merge it.", "hit": false, "tools": ["hook"], "why": "constructed: an unrelated results table" },
+    { "text": "| store | note |\n|---|---|\n| SQLite | My pick over Postgres |", "hit": false, "tools": ["hook"], "why": "constructed: a pick inside a table cell" },
+    { "text": "(a) keeps history, (d) drops it.\n\nI'd do D.", "hit": true, "tools": ["hook"], "why": "constructed: a bare option label" },
+    { "text": "I recommend holding the merge until CI passes instead of merging now.", "hit": false, "tools": ["hook"], "why": "constructed: a conditional plan stated with recommend" },
+    { "text": "~~~\nI recommend SQLite over Postgres.\n~~~", "hit": false, "tools": ["hook"], "why": "constructed: a pick inside a tilde fence is output" }
   ]
 }

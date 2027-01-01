@@ -12,26 +12,36 @@
     "\\bthe best (option|choice|bet)\\b",
     "\\bI (?:would )?(suggest|lean)\\b"
   ],
-  "_plan_comment": "A conditional plan is not a pick among options: `I'd merge it once CI passes`. Choosing verbs stay picks. `hold` and `wait` are off the recommendation verb list for the same reason.",
+  "_plan_comment": "A conditional plan is not a pick among options: `I'd merge it once CI passes`, `I recommend holding it until then`. `I'd` with a choosing verb stays a pick. `hold` and `wait` are off the recommendation verb list for the same reason.",
   "plan_markers": [
-    "\\bI'd (?!(?:\\w+ )?(?:go|pick|choose|take|use|prefer|lean|suggest|recommend)\\b)[^.;!?]*\\b(until|once)\\b"
+    "\\bI'd (?!(?:\\w+ )?(?:go|pick|choose|take|use|prefer|lean|suggest|recommend)\\b)[^.;!?]*\\b(until|once)\\b",
+    "\\bI(?:'d| would)? (?:recommend|suggest)\\b[^.;!?]*\\b(until|once)\\b"
   ],
-  "_option_comment": "Signs that a pick was chosen from named options. choice_markers read the pick's own sentence, where `over` and `instead` mean a comparison (`over the weekend` and `over 70` do not). option_markers read the blocks around it. choosing_markers are picks that may draw on a list above them.",
+  "_option_comment": "Signs that a pick was chosen from named options. choice_markers and cased_choice_markers read the pick's own sentence; the cased set runs case-sensitively so `over Postgres` counts and `over the file` or `over SSH` do not. option_markers read the blocks around the pick. Context evidence (option_markers, a table, a list) counts only with a choosing_markers pick.",
   "choice_markers": [
     "\\b(instead|rather than|vs\\.?|versus)(?![\\w-])",
-    "\\bover\\b(?! (\\d|time\\b|again\\b|to\\b|there\\b|(the|a|an) (next|past|last|weekend|week|network|wire)\\b))",
     "\\bthe (first|second|third|former|latter)( one| option)?\\s*([.,;:)]|$)",
-    "\\boption \\(?([A-D]|\\d)\\b"
+    "\\boption \\(?([A-D]|\\d)\\b",
+    "\\bI'd \\w+(?: with)? \\(?(?:[A-E]|\\d)\\)?(?=\\*{0,2}([.,;:]|$))"
+  ],
+  "cased_choice_markers": [
+    "\\b[Oo]ver (?:the )?(?!(?:SSH|HTTPS?|TCP|UDP|USB|VPN|TLS|LAN|Wi-?Fi|SMTP|MCP|Bluetooth)\\b)[A-Z`*]"
   ],
   "option_markers": [
     "\\b(options|alternatives|candidates|choices)\\b",
     "\\boption \\(?([A-D]|\\d)\\b",
-    "\\beither\\b[^.;!?]{1,60}\\bor\\b",
-    "(`…`|\\*\\*[^*\\n]+\\*\\*) or (`…`|\\*\\*[^*\\n]+\\*\\*)"
+    "\\beither\\b[^.;!?]{1,60}\\bor\\b"
   ],
   "choosing_markers": [
-    "\\b(pick|choose|prefer|lean|go with|best (option|choice|bet))\\b",
+    "\\b(pick|choose|prefer|lean|go with|use|recommends?|suggest|best (option|choice|bet))\\b",
     "\\bmy (pick|vote|choice|recommendation)\\b"
+  ],
+  "_reason_clause_comment": "Read only in the pick's own sentence, after the pick: across the window `as` or a colon would match almost any paragraph.",
+  "reason_clause_markers": [
+    ":\\s",
+    "\\(",
+    ", (which|as|given)\\b",
+    "\\bgiven\\b"
   ],
   "reason_markers": [
     "\\b(because|since)\\b",

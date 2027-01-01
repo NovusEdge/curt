@@ -200,6 +200,14 @@ assert.ok(!hit('The runner polls /health until the version matches.'), 'plain re
     "I'd cut it over the next release.",
     "Changed:\n\n- the lock\n- the retry\n\nI'd merge it.",
     "- The lock is fixed.\n- I'd add a test for the retry.",
+    "I'd run it over SSH.",
+    "I'd do a pass over the whole file.",
+    'The CLI takes three options.\n\nI\'d add a test for the retry.',
+    "Set `FOO` or `BAR` in the env.\n\nI'd merge it.",
+    `${table}\n\nI'd merge it.`,
+    '| store | note |\n|---|---|\n| SQLite | My pick over Postgres |',
+    'I recommend holding the merge until CI passes rather than now.',
+    "~~~\nI recommend SQLite over Postgres.\n~~~",
   ]) {
     assert.deepStrictEqual(notes(step), [], `a next step read as a choice: ${step}`);
   }
@@ -212,7 +220,7 @@ assert.ok(!hit('The runner polls /health until the version matches.'), 'plain re
     "I'd go with option B.",
     'There are two options here. I recommend SQLite.',
     "Either SQLite or Postgres works. I'd use SQLite.",
-    "`uv` or `pip` both work. I'd use `uv`.",
+    "(a) keeps history, (d) drops it.\n\nI'd do D.",
     "- SQLite\n- Postgres\n\nI'd pick SQLite.",
     '1. **Swap at save points** (my recommendation).\n2. Swap anywhere.',
   ]) {
@@ -223,10 +231,19 @@ assert.ok(!hit('The runner polls /health until the version matches.'), 'plain re
   // A table counts two blocks away on either side, and no further.
   assert.deepStrictEqual(notes(`${table}\n\n## Pick\n\n${filler}\n\n${pick}`), []);
   assert.deepStrictEqual(notes(`${table}\n\n${filler}\n\n${filler}\n\n${pick}`), noTable);
-  // A reason counts one block away.
-  assert.deepStrictEqual(notes(`${table}\n\n${short}\n\nThe reason: one writer.`), []);
-  assert.deepStrictEqual(notes(`${table}\n\n${short}\n\n${filler}\n\nThat is because of one writer.`), noReason);
-  assert.deepStrictEqual(notes(`${table}\n\n${short} Nothing has failed so far.`), noReason, '"so far" read as a reason');
+  // A reason can be unmarked: a clause of the pick, or what follows it.
+  for (const reasoned of [
+    "I'd use SQLite over Postgres: one process writes.",
+    "I'd use SQLite over Postgres (one writer).",
+    "I'd use SQLite over Postgres, which needs no server.",
+    "I'd use SQLite over Postgres, as only one process writes.",
+    `${short} Only one process writes.`,
+    `${short}\n\nSQLite needs no server.`,
+  ]) {
+    assert.deepStrictEqual(notes(reasoned), noTable, `reason missed: ${reasoned}`);
+  }
+  assert.deepStrictEqual(notes(`${table}\n\n${short}\n\nWant that?`), noReason, 'a question read as a reason');
+  assert.deepStrictEqual(notes(`${table}\n\nMy pick over Postgres so far.`), noReason, '"so far" read as a reason');
   // A plan stated before a tool call is not the reply's recommendation.
   assert.deepStrictEqual(rules("I'd start with the config.\n\nThe port is 8080.", 'The port is 8080.'), []);
 }

@@ -135,7 +135,7 @@ function textOf(entry) {
 // The span must stay on one line; a quote that spans lines is usually prose.
 function prosify(text, codeSpan = '') {
   return normalize(text)
-    .replace(/```[\s\S]*?```/g, '')
+    .replace(/```[\s\S]*?```|~~~[\s\S]*?~~~/g, '')
     .replace(/`[^`]*`/g, codeSpan)
     .replace(/"[^"\n]*"/g, '""')
     .split('\n')
@@ -211,34 +211,60 @@ const TABLE_ROW = /^\s*\|.*\||^\s*\|?[ \t]*:?-+:?[ \t]*\|/m;
 // Whether the reply names what the pick was chosen from. Without that the pick is
 // a next step, and there is nothing to put in a table.
 function choosesAmongOptions(pick, context) {
-  if (TABLE_ROW.test(context)) return true;
-  if (anyMatch(P.choice_markers, pick) || anyMatch(P.option_markers, context)) return true;
-  // A list is an option list only when the pick chooses from it; most lists in a
-  // reply hold changes or steps, and "I'd add a test" inside one picks nothing.
+  // Case decides here: "over Postgres" compares, "over the file" does not.
+  const overNamed = P.cased_choice_markers.some(p => new RegExp(p).test(pick));
+  if (overNamed || anyMatch(P.choice_markers, pick)) return true;
+  // Options seen only around the pick count when the pick chooses. Tables and
+  // lists usually hold results or steps, and "I'd add a test" picks nothing.
+  if (!anyMatch(P.choosing_markers, pick)) return false;
   const items = context.split('\n').filter(l => LIST_ITEM.test(l));
-  return items.length >= 2 && anyMatch(P.choosing_markers, pick);
+  return TABLE_ROW.test(context) || anyMatch(P.option_markers, context) || items.length >= 2;
+}
+
+// Models more often state the reason next to the pick than mark it with
+// "because": as a clause of the same sentence, or as the sentence after it.
+function statesReason(pick, laterInBlock, laterBlocks) {
+  const marker = P.recommendation_markers
+    .map(p => pick.match(new RegExp(p, 'i')))
+    .find(Boolean);
+  if (anyMatch(P.reason_clause_markers, pick.slice(marker.index + marker[0].length))) return true;
+  const isProse = s => !/^\s*([-*+]\s|\d+[.)]\s|\||#)/.test(s);
+  const nextBlock = laterBlocks.find(isProse);
+  const following = [...laterInBlock, ...sentences(nextBlock || '').slice(0, 1)];
+  return following.some(s => isProse(s) && !s.endsWith('?'));
 }
 
 // The first pick among named options that lacks a reason or a table, or null.
-// "Near" is counted in blank-line blocks, headings aside: a reason may sit one
-// block from its pick, and options and their table two, since a lead-in often
+// "Near" is counted in blank-line blocks, headings aside: a reason marker may sit
+// one block from its pick, and options and their table two, since a lead-in often
 // separates them.
 function unsupportedPick(prose) {
   const blocks = prose
     .split(/\n\s*\n/)
-    .filter(b => !/^\s*#{1,6} [^\n]*$/.test(b));
+    .filter(b => b.trim() && !/^\s*#{1,6} [^\n]*$/.test(b));
   const near = (i, reach) => blocks.slice(Math.max(0, i - reach), i + reach + 1).join('\n\n');
   for (const [i, block] of blocks.entries()) {
-    const pick = sentences(block).find(
-      s =>
-        !s.endsWith('?') &&
-        anyMatch(P.recommendation_markers, s) &&
-        !anyMatch(P.plan_markers, s) &&
-        choosesAmongOptions(s, near(i, 2))
-    );
-    if (!pick) continue;
+    // A pick in a table cell already sits in its comparison.
+    const outsideTables = block.split('\n').filter(l => !l.trimStart().startsWith('|'));
+    const isPick = s =>
+      !s.endsWith('?') &&
+      anyMatch(P.recommendation_markers, s) &&
+      !anyMatch(P.plan_markers, s) &&
+      choosesAmongOptions(s, near(i, 2));
+    // Each list item apart, or the next item reads as the reason for this one.
+    const item = outsideTables
+      .join('\n')
+      .split(/\n(?=\s*(?:[-*+]|\d+[.)])\s)/)
+      .map(sentences)
+      .find(part => part.some(isPick));
+    if (!item) continue;
+    const at = item.findIndex(isPick);
+    const pick = item[at];
+    const hasReason =
+      anyMatch(P.reason_markers, near(i, 1)) ||
+      statesReason(pick, item.slice(at + 1), blocks.slice(i + 1));
     const missing = [
-      !anyMatch(P.reason_markers, near(i, 1)) && 'no reason',
+      !hasReason && 'no reason',
       !TABLE_ROW.test(near(i, 2)) && 'no comparison table',
     ].filter(Boolean);
     if (missing.length) return { sentence: pick, missing: missing.join(' and ') };
